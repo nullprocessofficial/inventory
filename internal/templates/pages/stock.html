@@ -1,0 +1,58 @@
+{{define "content"}}
+<!-- Stock header + new item form -->
+<div class="filter-row">
+  <div class="search-box">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="text" name="q" value="{{.Data.Search}}"
+           placeholder="Search accessories…" class="form-control search-input" id="stock-search"
+           hx-get="/stock" hx-trigger="keyup changed delay:350ms"
+           hx-target="#stock-table-wrapper" hx-push-url="true">
+  </div>
+  {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+  <button class="btn btn-primary btn-sm" id="btn-show-add-stock"
+          onclick="document.getElementById('add-stock-panel').classList.toggle('hidden')">
+    + Add Accessory
+  </button>
+  {{end}}
+</div>
+
+<!-- Add stock item form (collapsible) -->
+<div class="card glass hidden" id="add-stock-panel">
+  <div class="card-header"><h3 class="card-title">New Accessory / Peripheral</h3></div>
+  <div class="card-body">
+    <form method="post" action="/stock" id="new-stock-form">
+      {{.CSRFField}}
+      <div class="form-row">
+        <div class="form-group required-field">
+          <label for="new-stock-name">Item Name *</label>
+          <input type="text" id="new-stock-name" name="name" required class="form-control" placeholder="USB-C Charger">
+        </div>
+        <div class="form-group">
+          <label for="new-stock-subtype">Spec / Subtype</label>
+          <input type="text" id="new-stock-subtype" name="subtype" class="form-control" placeholder="HP barrel 4.5mm 65W">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="new-stock-qty">Initial Qty</label>
+          <input type="number" id="new-stock-qty" name="quantity_on_hand" min="0" value="0" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="new-stock-threshold">Low Threshold</label>
+          <input type="number" id="new-stock-threshold" name="min_threshold" min="1" value="2" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="new-stock-location">Location</label>
+          <input type="text" id="new-stock-location" name="location" class="form-control" placeholder="Storage Room A">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" id="btn-create-stock-item">Add Accessory</button>
+    </form>
+  </div>
+</div>
+
+<!-- Stock table -->
+<div id="stock-table-wrapper">
+  {{template "partial_stock_list" .Data}}
+</div>
+{{end}}

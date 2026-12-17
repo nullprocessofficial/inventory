@@ -1,0 +1,23 @@
+{{define "partial_low_stock_alerts"}}
+{{if .}}
+<div class="low-stock-list" id="low-stock-list">
+  {{range .}}
+  <div class="low-stock-item" id="low-stock-item-{{.ID}}">
+    <div class="low-stock-body">
+      <a href="/stock/{{.ID}}" class="low-stock-name">{{.Name}}</a>
+      {{if .Subtype}}<span class="text-muted text-sm">{{.Subtype}}</span>{{end}}
+    </div>
+    <div class="low-stock-qty">
+      <span class="qty-current text-danger font-mono">{{.QuantityOnHand}}</span>
+      <span class="qty-sep text-muted">/</span>
+      <span class="qty-threshold text-muted">{{.MinThreshold}}</span>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{else}}
+<div class="empty-state-sm" id="low-stock-empty">
+  <span class="text-emerald">✓ All accessory stock levels OK</span>
+</div>
+{{end}}
+{{end}}

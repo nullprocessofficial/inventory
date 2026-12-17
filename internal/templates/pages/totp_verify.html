@@ -1,0 +1,33 @@
+{{define "content"}}
+<div class="auth-card glass">
+  <div class="auth-brand">
+    <span class="auth-logo">🔐</span>
+    <h1 class="auth-title">Two-Factor Auth</h1>
+    <p class="auth-subtitle">Enter the 6-digit code from your authenticator app</p>
+  </div>
+
+  {{if .FlashMessage}}
+  <div class="flash flash-{{.FlashType}}" role="alert">
+    <span>{{.FlashMessage}}</span>
+  </div>
+  {{end}}
+
+  <form method="post" action="/login/totp" class="auth-form" id="totp-form">
+    {{.CSRFField}}
+    <div class="form-group">
+      <label for="code">Authentication Code</label>
+      <input type="text" id="code" name="code"
+             required autofocus maxlength="6" pattern="[0-9]{6}"
+             placeholder="000000" inputmode="numeric"
+             autocomplete="one-time-code"
+             class="form-control totp-input">
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" id="btn-totp-verify">
+      Verify
+    </button>
+  </form>
+  <p class="auth-footer">
+    <a href="/login" class="link-muted">← Back to login</a>
+  </p>
+</div>
+{{end}}

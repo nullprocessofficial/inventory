@@ -1,0 +1,60 @@
+{{define "content"}}
+{{with .Data}}
+<div class="card glass max-w-lg" id="card-checkout-form">
+  <div class="card-header">
+    <h2 class="card-title">Checkout: {{.CurrentDisplayName}}</h2>
+    <div class="asset-summary-chip">
+      <code class="serial-sm">{{.SerialNumber}}</code>
+      <span class="status-badge status-{{.Status}}">{{statusLabel .Status}}</span>
+    </div>
+  </div>
+  <div class="card-body">
+    <form method="post" action="/checkout/{{.ID}}" id="checkout-submit-form">
+      {{$.CSRFField}}
+
+      <div class="form-group required-field">
+        <label for="assigned-to">Assign To <span class="required-star">*</span></label>
+        <input type="text" id="assigned-to" name="assigned_to" required list="employees-list" autocomplete="off"
+               class="form-control" placeholder="Type employee name...">
+      </div>
+
+      <div class="form-group">
+        <label for="new-name">Rename (optional)</label>
+        <input type="text" id="new-name" name="new_name"
+               value="{{.CurrentDisplayName}}" class="form-control"
+               placeholder="Leave unchanged to keep current name">
+        <small class="form-hint">Renaming is logged to history.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="checkout-notes">Condition Notes</label>
+        <textarea id="checkout-notes" name="condition_notes" rows="3"
+                  class="form-control" placeholder="Describe the current condition of the asset…"></textarea>
+      </div>
+
+      <!-- Before photos (multiple allowed: all sides on handoff) -->
+      <div class="form-group">
+        <label>Before Photos <span class="text-muted">(multiple allowed — snap or upload all sides)</span></label>
+        <div class="photo-upload-zone" id="photo-before-zone">
+          <input type="file" id="photo-before-input" accept="image/*" multiple
+                 class="photo-input" data-target="photo_before_id">
+          <div class="photo-upload-prompt" id="photo-before-prompt">
+            <span class="photo-upload-icon">📷</span>
+            <span>Tap to take or upload photos (multiple allowed)</span>
+          </div>
+          <div class="photo-preview-grid" id="photo-before-preview-grid" style="display:none;gap:10px;flex-wrap:wrap;margin-top:10px;"></div>
+        </div>
+        <input type="hidden" name="photo_before_id" id="photo_before_id">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="btn-confirm-checkout">
+          ✓ Confirm Checkout
+        </button>
+        <a href="/checkout" class="btn btn-ghost">← Back</a>
+      </div>
+    </form>
+  </div>
+</div>
+{{end}}
+{{end}}

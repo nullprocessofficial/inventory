@@ -1,0 +1,78 @@
+{{define "partial_asset_list"}}
+{{if .Assets}}
+<div class="table-container">
+  <table class="data-table" id="assets-table">
+    <thead>
+      <tr>
+        <th>Name / Serial</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Assigned To</th>
+        <th>Location</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Assets}}
+      <tr class="asset-row" id="asset-row-{{.ID}}">
+        <td data-label="Asset">
+          <div class="asset-name-cell">
+            <a href="/assets/{{.ID}}" class="asset-name-link">{{.CurrentDisplayName}}</a>
+            <code class="serial-sm">{{.SerialNumber}}</code>
+          </div>
+        </td>
+        <td data-label="Category"><span class="category-badge">{{categoryLabel .Category}}</span></td>
+        <td data-label="Status"><span class="status-badge status-{{.Status}}">{{statusLabel .Status}}</span></td>
+        <td data-label="Assigned">
+          {{if .AssignedTo}}
+          <a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a>
+          {{else}}
+          <span class="text-muted">—</span>
+          {{end}}
+        </td>
+        <td data-label="Location" class="text-muted">{{.Location}}</td>
+        <td data-label="Created" class="text-muted text-sm">{{formatDateTime .CreatedAt}}</td>
+        <td class="actions-cell no-label">
+          <a href="/assets/{{.ID}}" class="btn btn-ghost btn-xs" id="btn-view-{{.ID}}">View</a>
+          {{if eq .Status "in_stock"}}
+          <a href="/checkout/{{.ID}}" class="btn btn-primary btn-xs" id="btn-checkout-{{.ID}}">Checkout</a>
+          {{else if eq .Status "deployed"}}
+          <a href="/checkin/{{.ID}}" class="btn btn-secondary btn-xs" id="btn-checkin-{{.ID}}">Check In</a>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  <div class="table-footer" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <span class="text-muted text-sm">
+      Showing {{len .Assets}} of {{.TotalCount}} asset{{if ne .TotalCount 1}}s{{end}}
+      {{if gt .TotalPages 1}}· Page {{.Page}} of {{.TotalPages}}{{end}}
+    </span>
+    {{if gt .TotalPages 1}}
+    <div style="display:flex;gap:8px;align-items:center;">
+      {{if gt .Page 1}}
+      <a href="/assets?page={{.PrevPage}}&q={{.Filter.Search}}&category={{.Filter.Category}}&status={{.Filter.Status}}&assigned_to={{.Filter.AssignedTo}}"
+         hx-get="/assets?page={{.PrevPage}}&q={{.Filter.Search}}&category={{.Filter.Category}}&status={{.Filter.Status}}&assigned_to={{.Filter.AssignedTo}}"
+         hx-target="#asset-table-wrapper" hx-push-url="true"
+         class="btn btn-ghost btn-xs" id="btn-assets-prev">← Previous</a>
+      {{end}}
+      {{if lt .Page .TotalPages}}
+      <a href="/assets?page={{.NextPage}}&q={{.Filter.Search}}&category={{.Filter.Category}}&status={{.Filter.Status}}&assigned_to={{.Filter.AssignedTo}}"
+         hx-get="/assets?page={{.NextPage}}&q={{.Filter.Search}}&category={{.Filter.Category}}&status={{.Filter.Status}}&assigned_to={{.Filter.AssignedTo}}"
+         hx-target="#asset-table-wrapper" hx-push-url="true"
+         class="btn btn-ghost btn-xs" id="btn-assets-next">Next →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</div>
+{{else}}
+<div class="empty-state" id="assets-empty">
+  <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+  <p>No assets found.</p>
+  <a href="/assets/new" class="btn btn-primary btn-sm">Add First Asset</a>
+</div>
+{{end}}
+{{end}}

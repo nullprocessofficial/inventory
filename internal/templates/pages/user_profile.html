@@ -1,0 +1,647 @@
+{{define "content"}}
+<div class="space-y-6" id="user-profile-container">
+  <!-- Header Card -->
+  <div class="card glass">
+    <div class="card-body flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div class="user-avatar text-xl w-14 h-14 font-bold">
+          {{slice .Data.UserName 0 1 | upper}}
+        </div>
+        <div>
+          <h2 class="card-title text-xl mb-1">{{.Data.UserName}}</h2>
+          <p class="text-muted text-sm flex items-center gap-2">
+            <span>👤 Employee Assigned Assets Profile</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="stat-pill">
+          <span class="stat-pill-label">Hardware Assets</span>
+          <span class="stat-pill-val text-accent">{{.Data.TotalAssets}}</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-pill-label">Accessory Types Held</span>
+          <span class="stat-pill-val text-accent">{{len .Data.HeldStock}}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assigned Hardware Assets -->
+  <div class="card glass" id="card-user-hardware-assets">
+    <div class="card-header flex justify-between items-center">
+      <div>
+        <h3 class="card-title">Hardware Assets</h3>
+        <p class="text-muted text-sm">Laptops, desktops, and monitors currently held or previously returned by {{.Data.UserName}}</p>
+      </div>
+      {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+      <button type="button" class="btn btn-primary btn-sm" id="btn-open-assign-hardware"
+        onclick="openProfileModal('assign-hardware-modal')">
+        + Assign Hardware
+      </button>
+      {{end}}
+    </div>
+    <div class="card-body">
+      {{with .Data.Assets}}
+      {{if .}}
+      <p class="text-muted text-sm" style="margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;">Currently Assigned</p>
+      <div class="table-responsive" style="{{if $.Data.PastAssets}}margin-bottom:28px;{{end}}">
+        <table class="data-table" id="table-user-assets">
+          <thead>
+            <tr>
+              <th>Asset Tag / Name</th>
+              <th>Serial Number</th>
+              <th>Subtype / Model</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Location</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr>
+              <td data-label="Asset Tag / Name">
+                <a href="/assets/{{.ID}}" class="font-bold text-accent hover:underline">{{.CurrentDisplayName}}</a>
+              </td>
+              <td data-label="Serial Number"><code class="serial-sm">{{.SerialNumber}}</code></td>
+              <td data-label="Subtype / Model" class="text-sm text-muted">{{.Subtype}}</td>
+              <td data-label="Category"><span class="category-badge">{{categoryLabel .Category}}</span></td>
+              <td data-label="Status"><span class="status-badge status-{{.Status}}">{{statusLabel .Status}}</span></td>
+              <td data-label="Location" class="text-sm">{{if .Location}}{{.Location}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+              <td data-label="Action" class="text-right">
+                {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                  <a href="/checkin/{{.ID}}" class="btn btn-sm"
+                    style="background:rgba(16,185,129,0.2);border:1.5px solid #10B981;color:#10B981;font-weight:600;">
+                    Check In →
+                  </a>
+                  <button type="button" class="btn btn-sm btn-brand-outline"
+                    onclick="openProfileModal('replace-asset-modal-{{.ID}}')">
+                    🔄 Replace
+                  </button>
+                </div>
+                {{else}}
+                <a href="/assets/{{.ID}}" class="btn btn-ghost btn-xs">View</a>
+                {{end}}
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      {{if $.Data.PastAssets}}
+      <p class="text-muted text-sm" style="margin-bottom:16px;">No hardware assets currently held by {{$.Data.UserName}}.</p>
+      {{else}}
+      <div class="empty-state"><p>No hardware assets assigned or returned for {{$.Data.UserName}}.</p></div>
+      {{end}}
+      {{end}}
+      {{end}}
+
+      {{/* ── Previously Assigned / Returned Hardware ── */}}
+      {{with .Data.PastAssets}}
+      {{if .}}
+      <p class="text-muted text-sm" style="margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;">Previously Assigned / Returned Hardware</p>
+      <div class="table-responsive">
+        <table class="data-table" id="table-user-past-assets">
+          <thead>
+            <tr>
+              <th>Asset Tag / Name</th>
+              <th>Serial Number</th>
+              <th>Subtype / Model</th>
+              <th>Current Status</th>
+              <th>Last Activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr>
+              <td data-label="Asset Tag / Name">
+                <a href="/assets/{{.AssetID}}" class="font-bold text-accent hover:underline">{{.CurrentDisplayName}}</a>
+                {{if and .HistoricalName (ne .HistoricalName .CurrentDisplayName)}}
+                <div class="text-xs text-muted">used as <span class="font-mono">{{.HistoricalName}}</span></div>
+                {{end}}
+              </td>
+              <td data-label="Serial Number"><code class="serial-sm">{{.SerialNumber}}</code></td>
+              <td data-label="Subtype / Model" class="text-sm text-muted">{{.Subtype}}</td>
+              <td data-label="Current Status">
+                <span class="status-badge status-{{.CurrentStatus}}">{{statusLabel .CurrentStatus}}</span>
+                {{if .CurrentHolder}}
+                <div class="text-xs text-muted" style="margin-top:4px;">
+                  now with <a href="/users/profile?name={{.CurrentHolder}}" class="hover:underline font-bold">{{.CurrentHolder}}</a>
+                </div>
+                {{end}}
+              </td>
+              <td data-label="Last Activity">
+                <span class="status-badge status-{{.LastEventType}}">{{eventTypeLabel .LastEventType}}</span>
+                <span class="text-xs text-muted font-mono" style="margin-left:6px;">{{formatDateTime .LastEventAt}}</span>
+                {{if .LastNotes}}
+                <div class="text-xs text-muted" style="margin-top:4px;">{{.LastNotes}}</div>
+                {{end}}
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{end}}
+      {{end}}
+    </div>
+  </div>
+
+  <!-- Issued Accessories & Peripherals -->
+  <div class="card glass" id="card-user-stock-items">
+    <div class="card-header flex justify-between items-center">
+      <div>
+        <h3 class="card-title">Issued Accessories &amp; Peripherals</h3>
+        <p class="text-muted text-sm">Adapters, RFID cards, chargers, cables, and accessories issued to {{.Data.UserName}}</p>
+      </div>
+      {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+      <button type="button" class="btn btn-primary btn-sm" id="btn-open-assign-stock"
+        onclick="openProfileModal('assign-stock-modal')">
+        + Assign Accessories
+      </button>
+      {{end}}
+    </div>
+    <div class="card-body">
+
+      {{/* ── Currently held items (with Return / Replace actions) ── */}}
+      {{if .Data.HeldStock}}
+      <p class="text-muted text-sm" style="margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;">Currently Held</p>
+      <div class="table-responsive" style="margin-bottom:28px;">
+        <table class="data-table" id="table-user-stock-held">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="text-right">Qty Held</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Data.HeldStock}}
+            <tr>
+              <td data-label="Item">
+                <a href="/stock/{{.ItemID}}" class="font-bold text-accent hover:underline">{{.ItemName}}</a>
+              </td>
+              <td data-label="Qty Held" class="text-right font-mono font-bold" style="color:#F59E0B;">{{.Quantity}}</td>
+              <td data-label="Action" class="text-right">
+                {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                  <button type="button" class="btn btn-xs"
+                    style="background:rgba(16,185,129,0.2);border:1.5px solid #10B981;color:#10B981;padding:3px 10px;font-weight:600;"
+                    onclick="openProfileModal('return-stock-modal-{{.ItemID}}')">
+                    ↩ Return
+                  </button>
+                  <button type="button" class="btn btn-xs btn-brand-outline"
+                    style="padding:3px 10px;"
+                    onclick="openProfileModal('replace-stock-modal-{{.ItemID}}')">
+                    🔄 Replace
+                  </button>
+                </div>
+                {{else}}
+                <span class="text-muted">—</span>
+                {{end}}
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{end}}
+
+      {{/* ── Issue history (read-only) ── */}}
+      {{with .Data.StockMovements}}
+      {{if .}}
+      <p class="text-muted text-sm" style="margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;">Full Issue History</p>
+      <div class="table-responsive">
+        <table class="data-table" id="table-user-stock-history">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Item</th>
+              <th>Change</th>
+              <th>Reason</th>
+              <th>Notes</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr>
+              <td data-label="Timestamp" class="text-muted text-sm font-mono">{{formatDateTime .Timestamp}}</td>
+              <td data-label="Item">
+                <a href="/stock/{{.StockItemID}}" class="font-bold text-accent hover:underline">{{if .ItemName}}{{.ItemName}}{{else}}Accessory #{{.StockItemID}}{{end}}</a>
+              </td>
+              <td data-label="Change">
+                {{if eq .Reason "issued"}}
+                <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-family:monospace;font-size:12px;background:rgba(var(--brand-rgb),0.15);color:var(--brand-primary-light);border:1px solid rgba(var(--brand-rgb),0.3);">−{{abs .Change}} Issued</span>
+                {{else if eq .Reason "returned"}}
+                <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-family:monospace;font-size:12px;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">+{{abs .Change}} Returned</span>
+                {{else if eq .Reason "damaged"}}
+                <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-family:monospace;font-size:12px;background:rgba(245,158,11,0.15);color:#fbbf24;border:1px solid rgba(245,158,11,0.3);">−{{abs .Change}} Damaged</span>
+                {{else if eq .Reason "lost"}}
+                <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;font-family:monospace;font-size:12px;background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.4);">−{{abs .Change}} Lost</span>
+                {{else}}
+                <span class="font-mono text-muted text-sm">{{.Change}}</span>
+                {{end}}
+              </td>
+              <td data-label="Reason"><span class="badge-user">{{reasonLabel .Reason}}</span></td>
+              <td data-label="Notes" class="text-sm text-muted">{{if .Notes}}{{.Notes}}{{else}}—{{end}}</td>
+              <td data-label="By" class="text-sm font-mono">{{if .Actor}}{{.Actor}}{{else}}System{{end}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="empty-state"><p>No accessories or peripherals recorded for {{$.Data.UserName}}.</p></div>
+      {{end}}
+      {{end}}
+
+    </div>
+  </div>
+
+  <!-- Activity Timeline -->
+  <div class="card glass" id="card-user-events-timeline">
+    <div class="card-header">
+      <h3 class="card-title">Checkout & Event History</h3>
+      <p class="text-muted text-sm">Historical checkout, check-in, and maintenance timeline for {{.Data.UserName}}</p>
+    </div>
+    <div class="card-body">
+      {{with .Data.Events}}
+      {{if .}}
+      <div class="table-responsive">
+        <table class="data-table" id="table-user-timeline">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Asset</th>
+              <th>Event</th>
+              <th>Performed By</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr>
+              <td data-label="Timestamp" class="text-muted text-sm font-mono">{{formatDateTime .Timestamp}}</td>
+              <td data-label="Asset">
+                <a href="/assets/{{.AssetID}}" class="font-bold text-accent hover:underline">{{if .AssetName}}{{.AssetName}}{{else}}Asset #{{.AssetID}}{{end}}</a>
+              </td>
+              <td data-label="Event"><span class="status-badge status-{{.EventType}}">{{eventTypeLabel .EventType}}</span></td>
+              <td data-label="Performed By" class="text-sm font-mono">{{if .Actor}}{{.Actor}}{{else}}System{{end}}</td>
+              <td data-label="Notes" class="text-sm text-muted">{{if .ConditionNotes}}{{.ConditionNotes}}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="empty-state"><p>No activity history logged for {{$.Data.UserName}}.</p></div>
+      {{end}}
+      {{end}}
+    </div>
+  </div>
+</div>
+
+{{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+<!-- Assign Hardware Modal (top-level so card backdrop-filter/overflow never clips it) -->
+<div id="assign-hardware-modal" class="profile-modal hidden" onclick="if(event.target===this)closeAllProfileModals()" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:480px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">💻 Assign Hardware Asset</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Checking out an available in-stock asset directly to <strong>{{.Data.UserName}}</strong>.
+      </p>
+      <form method="post" action="/users/profile/assign-asset" id="form-assign-hardware">
+        {{$.CSRFField}}
+        <input type="hidden" name="assigned_to" value="{{$.Data.UserName}}">
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Select In-Stock Asset</label>
+          {{if $.Data.AvailableAssets}}
+          <select name="asset_id" required class="form-control input-sm" style="margin-top:4px;">
+            <option value="">-- Choose in-stock asset --</option>
+            {{range $.Data.AvailableAssets}}
+            <option value="{{.ID}}">
+              {{.CurrentDisplayName}} ({{.SerialNumber}}){{if .Subtype}} · {{.Subtype}}{{end}}
+            </option>
+            {{end}}
+          </select>
+          {{else}}
+          <div class="alert alert-warning text-xs mt-1" style="padding:8px 10px;background:rgba(239,68,68,0.1);color:#EF4444;border-radius:6px;">
+            ⚠️ No unassigned in-stock hardware assets currently available!
+          </div>
+          {{end}}
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Condition / Assignment Notes</label>
+          <input type="text" name="condition_notes" placeholder="e.g. Onboarding laptop / backfill assignment" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted font-bold">Before Photos <span class="text-muted">(multiple allowed)</span></label>
+          <div class="photo-upload-zone" style="margin-top:4px;padding:12px;">
+            <input type="file" accept="image/*" multiple class="photo-input">
+            <div class="photo-upload-prompt">
+              <span class="photo-upload-icon">📷</span>
+              <span>Tap to take or upload photos (all sides allowed)</span>
+            </div>
+            <div class="photo-preview-grid" style="display:none;gap:10px;flex-wrap:wrap;margin-top:10px;"></div>
+          </div>
+          <input type="hidden" name="photo_before_id">
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="btn-submit-assign-hardware" {{if eq (len $.Data.AvailableAssets) 0}}disabled{{end}}>
+            ✓ Assign Hardware
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{{range .Data.Assets}}
+<!-- Replace Asset Modal -->
+<div id="replace-asset-modal-{{.ID}}" class="profile-modal hidden" onclick="if(event.target===this)closeAllProfileModals()" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:520px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title" style="display:flex;align-items:center;gap:8px;">🔄 Replace / Transfer Hardware Asset</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Replacing asset <strong class="text-accent">{{.CurrentDisplayName}}</strong> (<code>{{.SerialNumber}}</code>) currently assigned to <strong>{{$.Data.UserName}}</strong>.
+      </p>
+      <form method="post" action="/assets/{{.ID}}/replace">
+        {{$.CSRFField}}
+        <input type="hidden" name="employee_name" value="{{$.Data.UserName}}">
+        <input type="hidden" name="return_to" value="profile">
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Old Asset Status / Outcome</label>
+          <select name="old_status" class="form-control input-sm" style="margin-top:4px;">
+            <option value="in_repair">🔧 Damaged / Needs Repair (In Repair)</option>
+            <option value="in_stock">📦 Good Condition (Return to Stock)</option>
+            <option value="retired">🗄 Retire / Decommission</option>
+            <option value="lost">❌ Lost / Missing</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Select Replacement Asset (In Stock)</label>
+          {{if $.Data.AvailableAssets}}
+          <select name="replacement_asset_id" required class="form-control input-sm" style="margin-top:4px;">
+            <option value="">-- Choose replacement asset from stock --</option>
+            {{range $.Data.AvailableAssets}}
+            <option value="{{.ID}}">
+              {{.CurrentDisplayName}} ({{.SerialNumber}}){{if .Subtype}} · {{.Subtype}}{{end}}
+            </option>
+            {{end}}
+          </select>
+          {{else}}
+          <div class="alert alert-warning text-xs mt-1" style="padding:6px 10px;background:rgba(239,68,68,0.1);color:#EF4444;border-radius:6px;">
+            ⚠️ No unassigned in-stock assets currently available!
+          </div>
+          {{end}}
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Reason / Notes</label>
+          <input type="text" name="notes" placeholder="e.g. Wi-Fi not working, swapped SSD to replacement laptop" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" class="mb-4">
+          <div class="form-group" style="margin:0;">
+            <label class="text-xs text-muted font-bold">Old Asset Photos <span class="text-muted">(optional)</span></label>
+            <div class="photo-upload-zone" style="margin-top:4px;padding:12px;">
+              <input type="file" accept="image/*" multiple class="photo-input">
+              <div class="photo-upload-prompt">
+                <span class="photo-upload-icon">📷</span>
+                <span style="font-size:12px;">Return / damage pics</span>
+              </div>
+              <div class="photo-preview-grid" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+            <input type="hidden" name="photo_after_id">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="text-xs text-muted font-bold">New Asset Before Photos <span class="text-muted">(optional)</span></label>
+            <div class="photo-upload-zone" style="margin-top:4px;padding:12px;">
+              <input type="file" accept="image/*" multiple class="photo-input">
+              <div class="photo-upload-prompt">
+                <span class="photo-upload-icon">📷</span>
+                <span style="font-size:12px;">Handoff before pics</span>
+              </div>
+              <div class="photo-preview-grid" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+            <input type="hidden" name="photo_before_id">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" {{if eq (len $.Data.AvailableAssets) 0}}disabled{{end}}>
+            🔄 Confirm Replacement
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}
+
+<!-- Assign Multiple Accessories Modal -->
+<div id="assign-stock-modal" class="profile-modal hidden" onclick="if(event.target===this)closeAllProfileModals()" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:540px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">📦 Assign Accessories</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Select one or more accessories to issue to <strong>{{.Data.UserName}}</strong>.
+      </p>
+      <form method="post" action="/users/profile/assign-stock" id="form-assign-stock">
+        {{$.CSRFField}}
+        <input type="hidden" name="employee_name" value="{{$.Data.UserName}}">
+
+        {{if $.Data.AvailableStock}}
+        <div class="form-group mb-2">
+          <input type="text" id="assign-stock-filter" placeholder="Filter accessories..." class="form-control input-sm"
+                 oninput="filterAssignStockRows(this.value)">
+        </div>
+        <div id="assign-stock-list" style="max-height:260px;overflow-y:auto;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:6px;margin-bottom:14px;">
+          {{range $.Data.AvailableStock}}
+          <div class="assign-stock-row" data-name="{{lower .Name}} {{lower .Subtype}}"
+               style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.04);">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;margin:0;">
+              <input type="checkbox" name="stock_item_id" value="{{.ID}}">
+              <span style="font-size:13px;">
+                <strong>{{.Name}}</strong>
+                {{if and .Subtype (ne .Subtype .Name)}}<span class="text-muted text-xs"> · {{.Subtype}}</span>{{end}}
+                <span class="text-muted text-xs" style="margin-left:6px;">(In Stock: {{.QuantityOnHand}})</span>
+              </span>
+            </label>
+            <input type="number" name="qty_{{.ID}}" value="1" min="1" max="{{.QuantityOnHand}}"
+                   class="form-control input-sm" style="width:68px;text-align:center;" aria-label="Quantity for {{.Name}}">
+          </div>
+          {{end}}
+        </div>
+        {{else}}
+        <div class="alert alert-warning text-xs mb-3" style="padding:8px 10px;background:rgba(239,68,68,0.1);color:#EF4444;border-radius:6px;">
+          ⚠️ No accessories currently in stock! Restock an item in Accessories first.
+        </div>
+        {{end}}
+
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted font-bold">Notes (optional)</label>
+          <input type="text" name="notes" placeholder="e.g. Onboarding kit / past internship #1188" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="btn-submit-assign-stock" {{if eq (len $.Data.AvailableStock) 0}}disabled{{end}}>
+            ✓ Assign Selected
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{{range .Data.HeldStock}}
+<!-- Return Accessory Modal -->
+<div id="return-stock-modal-{{.ItemID}}" class="profile-modal hidden" onclick="if(event.target===this)closeAllProfileModals()" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:460px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">↩ Return Accessory</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Recording return of <strong class="text-accent">{{.ItemName}}</strong> from <strong>{{$.Data.UserName}}</strong> (currently holding {{.Quantity}}).
+      </p>
+      <form method="post" action="/stock/{{.ItemID}}/return">
+        {{$.CSRFField}}
+        <input type="hidden" name="employee_name" value="{{$.Data.UserName}}">
+
+        <div class="form-row">
+          <div class="form-group mb-3" style="flex:1;">
+            <label class="text-xs text-muted font-bold">Condition</label>
+            <select name="condition" class="form-control input-sm" style="margin-top:4px;">
+              <option value="Good/Returned">📦 Good Condition (Return to Stock)</option>
+              <option value="Damaged/Faulty">⚠️ Damaged / Faulty (Write Off)</option>
+              <option value="Lost/Missing">❌ Lost / Missing (Write Off)</option>
+            </select>
+          </div>
+          <div class="form-group mb-3" style="width:90px;">
+            <label class="text-xs text-muted font-bold">Qty</label>
+            <input type="number" name="quantity" value="1" min="1" max="{{.Quantity}}" class="form-control input-sm" style="margin-top:4px;">
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted font-bold">Notes (optional)</label>
+          <input type="text" name="notes" placeholder="e.g. Returned on exit / 24-06-2026" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">
+            ↩ Confirm Return
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Replace Accessory Modal -->
+<div id="replace-stock-modal-{{.ItemID}}" class="profile-modal hidden" onclick="if(event.target===this)closeAllProfileModals()" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:480px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title" style="display:flex;align-items:center;gap:8px;">🔄 Replace Accessory</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Replacing <strong class="text-accent">{{.ItemName}}</strong> currently held by <strong>{{$.Data.UserName}}</strong>.
+      </p>
+      <form method="post" action="/stock/{{.ItemID}}/replace">
+        {{$.CSRFField}}
+        <input type="hidden" name="employee_name" value="{{$.Data.UserName}}">
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Returned Item Condition</label>
+          <select name="condition" class="form-control input-sm" style="margin-top:4px;">
+            <option value="Damaged/Faulty">⚠️ Damaged / Faulty</option>
+            <option value="Good/Returned">📦 Good / Usable (Returned to Stock)</option>
+            <option value="Lost/Missing">❌ Lost / Missing</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Select Replacement</label>
+          {{if $.Data.AvailableStock}}
+          <select name="replacement_item_id" required class="form-control input-sm" style="margin-top:4px;">
+            <option value="">-- Choose replacement item --</option>
+            {{$currentID := .ItemID}}
+            {{range $.Data.AvailableStock}}
+            <option value="{{.ID}}" {{if eq .ID $currentID}}selected{{end}}>
+              {{.Name}} (In Stock: {{.QuantityOnHand}})
+            </option>
+            {{end}}
+          </select>
+          {{else}}
+          <div class="alert alert-warning text-xs mt-1" style="padding:6px 10px;background:rgba(239,68,68,0.1);color:#EF4444;border-radius:6px;">
+            ⚠️ No accessories currently in stock!
+          </div>
+          {{end}}
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted font-bold">Reason / Notes</label>
+          <input type="text" name="notes" placeholder="e.g. Wire faulty / broken clip" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="closeAllProfileModals()">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" {{if eq (len $.Data.AvailableStock) 0}}disabled{{end}}>
+            🔄 Confirm Replacement
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}
+
+<script>
+function closeAllProfileModals() {
+  document.querySelectorAll('.profile-modal').forEach(el => el.classList.add('hidden'));
+}
+function openProfileModal(id) {
+  closeAllProfileModals();
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('hidden');
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAllProfileModals();
+});
+function filterAssignStockRows(query) {
+  const q = (query || '').trim().toLowerCase();
+  document.querySelectorAll('#assign-stock-list .assign-stock-row').forEach(row => {
+    const text = row.dataset.name || '';
+    row.style.display = (!q || text.includes(q)) ? 'flex' : 'none';
+  });
+}
+</script>
+{{end}}

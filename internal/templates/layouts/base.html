@@ -1,0 +1,339 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}}</title>
+  <meta name="description" content="{{.Brand.CompanyName}} {{.Brand.AppTitle}} — IT Asset & Inventory Lifecycle Tracker">
+  <meta name="csrf-token" content="{{.CSRFToken}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css?v=20261217">
+  <style id="brand-theme">
+    :root {
+      --brand-primary: {{.Brand.AccentColor}};
+      --brand-primary-hover: {{.Brand.AccentHover}};
+      --brand-primary-light: {{.Brand.AccentLight}};
+      --brand-rgb: {{.Brand.AccentRGB}};
+      --brand-on-primary: {{.Brand.OnPrimary}};
+    }
+  </style>
+  <script src="https://unpkg.com/htmx.org@2.0.3" integrity="sha384-0895/pl2MU10Hqc6jd4RvrthNlDiE9U1tWmX7WRESftEDRosgxNsQG/Ze9YMRzHq" crossorigin="anonymous" defer></script>
+</head>
+<body class="{{if not .Session.IsAuthenticated}}auth-page{{end}}">
+
+{{if .Session.IsAuthenticated}}
+<!-- Sidebar Navigation -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="/dashboard" class="logo" style="text-decoration:none;">
+      {{if .Brand.HasLogo}}
+      <img src="{{.Brand.LogoURL}}" alt="{{.Brand.CompanyName}} logo" class="brand-logo-img">
+      {{else}}
+      <span class="brand-monogram">{{.Brand.Initial}}</span>
+      {{end}}
+      <span class="logo-text">
+        <strong>{{.Brand.CompanyName}}</strong>
+        {{if .Brand.Subtitle}}<small>{{.Brand.Subtitle}}</small>{{end}}
+      </span>
+    </a>
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-section">
+      <a href="/dashboard" class="nav-item {{if eq .ActiveNav "dashboard"}}active{{end}}" id="nav-dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a href="/assets" class="nav-item {{if eq .ActiveNav "assets"}}active{{end}}" id="nav-assets">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Assets
+      </a>
+      <a href="/stock" class="nav-item {{if eq .ActiveNav "stock"}}active{{end}}" id="nav-stock">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73L12 2 4 6.27A2 2 0 003 8v8a2 2 0 001 1.73L12 22l8-4.27A2 2 0 0021 16z"/></svg>
+        Accessories
+      </a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <a href="/checkout" class="nav-item {{if eq .ActiveNav "checkout"}}active{{end}}" id="nav-checkout">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6"/></svg>
+        Checkout
+      </a>
+      <a href="/checkin" class="nav-item {{if eq .ActiveNav "checkin"}}active{{end}}" id="nav-checkin">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H3v5M21 3l-7 7M3 16v5h5M3 16l6 6"/></svg>
+        Check In
+      </a>
+      <a href="/employees" class="nav-item {{if eq .ActiveNav "employees"}}active{{end}}" id="nav-employees">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Employees
+      </a>
+    </div>
+
+    {{if eq .Session.UserRole "admin"}}
+    <div class="nav-section">
+      <div class="nav-label">Admin</div>
+      <a href="/admin/users" class="nav-item {{if eq .ActiveNav "admin"}}active{{end}}" id="nav-admin-users">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Users
+      </a>
+      <a href="/admin/audit" class="nav-item" id="nav-admin-audit">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Audit Log
+      </a>
+      <a href="/admin/export" class="nav-item {{if eq .ActiveNav "admin_export"}}active{{end}}" id="nav-admin-export">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Export Data
+      </a>
+      <a href="/admin/settings" class="nav-item {{if eq .ActiveNav "admin_settings"}}active{{end}}" id="nav-admin-settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Company Settings
+      </a>
+    </div>
+    {{end}}
+  </nav>
+
+  <div class="sidebar-footer">
+    {{if .CurrentUser}}
+    <div class="user-card">
+      <div class="user-avatar">{{slice .CurrentUser.Email 0 1 | upper}}</div>
+      <div class="user-info">
+        <div class="user-email">{{.CurrentUser.Email}}</div>
+        <div class="user-role role-badge role-{{.CurrentUser.Role}}">{{.CurrentUser.Role}}</div>
+      </div>
+    </div>
+    {{end}}
+    {{if .CurrentUser}}
+      <button class="sidebar-link" id="nav-change-pw-btn" onclick="document.getElementById('change-password-modal').classList.toggle('hidden')" style="width:100%;text-align:left;background:none;border:none;cursor:pointer;">
+        🔑 Change Password
+      </button>
+      {{if .CurrentUser.TOTPEnabled}}
+      <button type="button" class="sidebar-link btn-sidebar-action" id="nav-2fa-disable"
+              onclick="document.getElementById('disable-2fa-modal').classList.remove('hidden')"
+              style="width:100%;text-align:left;background:none;border:none;cursor:pointer;color:var(--accent-amber,#f59e0b);">
+        🔓 Disable 2FA
+      </button>
+      {{else}}
+      <a href="/auth/totp/setup" class="sidebar-link" id="nav-2fa-setup">🔐 Setup 2FA</a>
+      {{end}}
+    {{end}}
+    <form method="post" action="/logout" id="logout-form">
+      {{.CSRFField}}
+      <button type="submit" class="btn-logout" id="btn-logout">Sign Out</button>
+    </form>
+  </div>
+</aside>
+
+<!-- Change Password Modal -->
+<div id="change-password-modal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div class="card glass" style="width:100%;max-width:400px;margin:20px;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">🔑 Change Password</h3>
+      <button class="btn btn-sm btn-ghost" onclick="document.getElementById('change-password-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="card-body">
+      <form method="post" action="/auth/password/change">
+        {{.CSRFField}}
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted">Current Password</label>
+          <input type="password" name="current_password" required class="form-control input-sm">
+        </div>
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted">New Password</label>
+          <input type="password" name="new_password" required class="form-control input-sm" minlength="6">
+        </div>
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted">Confirm New Password</label>
+          <input type="password" name="confirm_password" required class="form-control input-sm" minlength="6">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('change-password-modal').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Disable 2FA Modal -->
+<div id="disable-2fa-modal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div class="card glass" style="width:100%;max-width:400px;margin:20px;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">🔓 Disable Two-Factor Auth</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('disable-2fa-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-sm text-muted mb-3">Confirm your current password to disable 2FA on your account.</p>
+      <form method="post" action="/auth/totp/disable" id="disable-2fa-form">
+        {{.CSRFField}}
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted">Current Password</label>
+          <input type="password" name="current_password" required class="form-control input-sm" autocomplete="current-password">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('disable-2fa-modal').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-danger">Disable 2FA</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Main Content -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <h1 class="page-title">{{block "page-title" .}}{{.Title}}{{end}}</h1>
+    
+    <!-- Universal Search Bar -->
+    <div class="universal-search-container" style="position:relative;flex:1;max-width:420px;margin:0 24px;">
+      <div class="search-input-wrapper" style="position:relative;">
+        <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="universal-search-input" placeholder="Search assets, stock, employees... (/)" autocomplete="off" class="form-control input-sm" style="padding-left:34px;background:rgba(255,255,255,0.05);border-radius:20px;width:100%;">
+      </div>
+      <div id="universal-search-results" class="search-results-dropdown hidden" style="position:absolute;top:100%;left:0;right:0;margin-top:6px;background:#1A1D24;border:1px solid rgba(255,255,255,0.1);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.5);z-index:999;max-height:360px;overflow-y:auto;padding:8px 0;"></div>
+    </div>
+
+    <div class="topbar-actions">
+      {{block "topbar-actions" .}}
+      {{if or (eq .Session.UserRole "admin") (eq .Session.UserRole "staff")}}
+      <a href="/assets/new" class="btn btn-primary btn-sm" id="btn-new-asset-topbar">+ New Asset</a>
+      {{end}}
+      {{end}}
+    </div>
+  </header>
+
+  {{if .FlashMessage}}
+  <div class="flash-toast-container">
+    <div class="flash-toast flash-toast-{{.FlashType}}" id="flash-message" role="alert">
+      <div class="flash-toast-icon">
+        {{if eq .FlashType "error"}}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        {{else}}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        {{end}}
+      </div>
+      <div class="flash-toast-content">
+        <span class="flash-toast-message">{{.FlashMessage}}</span>
+      </div>
+      <button class="flash-toast-close" onclick="document.getElementById('flash-message').remove()" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
+  {{end}}
+
+  <main class="content-area">
+    {{template "content" .}}
+  </main>
+</div>
+
+{{else}}
+<!-- Unauthenticated layout (login page) -->
+<main class="auth-main">
+  {{block "content" .}}{{end}}
+</main>
+{{end}}
+
+<datalist id="employees-list"></datalist>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Employees datalist
+  fetch('/api/employees')
+    .then(r => r.json())
+    .then(names => {
+      const dl = document.getElementById('employees-list');
+      if (dl && Array.isArray(names)) {
+        dl.innerHTML = names.map(n => `<option value="${n}">`).join('');
+      }
+    }).catch(e => console.error(e));
+
+  // 2. Universal Live Search
+  const searchInput = document.getElementById('universal-search-input');
+  const searchResults = document.getElementById('universal-search-results');
+
+  // Shortcut key /
+  document.addEventListener('keydown', function(e) {
+    if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  if (searchInput && searchResults) {
+    let timer = null;
+    searchInput.addEventListener('input', function() {
+      clearTimeout(timer);
+      const q = searchInput.value.trim();
+      if (!q) {
+        searchResults.classList.add('hidden');
+        searchResults.innerHTML = '';
+        return;
+      }
+      timer = setTimeout(() => {
+        const escapeHTML = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+        fetch('/api/search?q=' + encodeURIComponent(q))
+          .then(r => r.json())
+          .then(data => {
+            let html = '';
+            if (data.assets && data.assets.length > 0) {
+              html += '<div style="padding:4px 12px;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Hardware Assets</div>';
+              data.assets.forEach(a => {
+                const aid = encodeURIComponent(a.ID);
+                html += `<a href="/assets/${aid}" style="display:block;padding:8px 12px;color:var(--text-primary);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.03);" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+                  <div style="font-weight:600;color:var(--brand-primary-light);">${escapeHTML(a.CurrentDisplayName)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">Serial: ${escapeHTML(a.SerialNumber)} ${a.AssignedTo ? '• 👤 ' + escapeHTML(a.AssignedTo) : ''}</div>
+                </a>`;
+              });
+            }
+            if (data.stock && data.stock.length > 0) {
+              html += '<div style="padding:4px 12px;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:4px;">Accessories & Peripherals</div>';
+              data.stock.forEach(s => {
+                const sid = encodeURIComponent(s.ID);
+                html += `<a href="/stock/${sid}" style="display:block;padding:8px 12px;color:var(--text-primary);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.03);" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+                  <div style="font-weight:600;color:#F59E0B;">📦 ${escapeHTML(s.Name)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${escapeHTML(s.Subtype || 'Stock')} • Available: ${escapeHTML(s.QuantityOnHand)}</div>
+                </a>`;
+              });
+            }
+            if (data.employees && data.employees.length > 0) {
+              html += '<div style="padding:4px 12px;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:4px;">Employees</div>';
+              data.employees.forEach(e => {
+                html += `<a href="/users/profile?name=${encodeURIComponent(e.name)}" style="display:block;padding:8px 12px;color:var(--text-primary);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.03);" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+                  <div style="font-weight:600;color:#3B82F6;">👤 ${escapeHTML(e.name)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${escapeHTML(e.asset_count)} Assets • ${escapeHTML(e.stock_count)} Stock Items</div>
+                </a>`;
+              });
+            }
+            if (!html) {
+              html = '<div style="padding:12px;text-align:center;font-size:12px;color:var(--text-muted);">No matching results found</div>';
+            }
+            searchResults.innerHTML = html;
+            searchResults.classList.remove('hidden');
+          }).catch(e => console.error(e));
+      }, 250);
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+        searchResults.classList.add('hidden');
+      }
+    });
+  }
+});
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>
+{{end}}

@@ -1,0 +1,75 @@
+{{define "content"}}
+<div class="auth-card glass">
+  <div class="auth-brand">
+    {{if .Brand.HasLogo}}
+    <img src="{{.Brand.LogoURL}}" alt="{{.Brand.CompanyName}} logo" class="auth-logo-img">
+    {{else}}
+    <span class="auth-monogram">{{.Brand.Initial}}</span>
+    {{end}}
+    <h1 class="auth-title">
+      {{.Brand.CompanyName}}
+      {{if .Brand.Subtitle}}
+      <span style="font-size:0.42em; color:var(--text-secondary); font-weight:500; letter-spacing:2px; text-transform:uppercase; display:block; margin-top:2px;">{{.Brand.Subtitle}}</span>
+      {{end}}
+    </h1>
+    <p class="auth-subtitle">{{.Brand.AppTitle}}</p>
+  </div>
+
+  {{if .FlashMessage}}
+  <div class="flash flash-{{.FlashType}}" role="alert">
+    <span>{{.FlashMessage}}</span>
+  </div>
+  {{end}}
+
+  <form method="post" action="/login" class="auth-form" id="login-form">
+    {{.CSRFField}}
+    <div class="form-group">
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" autocomplete="email"
+             required autofocus placeholder="admin@example.com"
+             class="form-control">
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password"
+             required placeholder="••••••••••••"
+             class="form-control">
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" id="btn-login">
+      Sign In
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </form>
+
+  {{if .DemoMode}}
+  <div class="demo-quick-box" id="demo-quick-login">
+    <div class="demo-quick-title">Demo Environment — Quick Fill</div>
+    <div class="demo-quick-btns">
+      <button type="button" class="btn btn-xs btn-secondary"
+              onclick="fillDemoLogin('{{.DemoCreds.AdminEmail}}', '{{.DemoCreds.AdminPassword}}')">
+        Admin
+      </button>
+      <button type="button" class="btn btn-xs btn-secondary"
+              onclick="fillDemoLogin('{{.DemoCreds.StaffEmail}}', '{{.DemoCreds.StaffPassword}}')">
+        Staff
+      </button>
+      <button type="button" class="btn btn-xs btn-secondary"
+              onclick="fillDemoLogin('{{.DemoCreds.ViewerEmail}}', '{{.DemoCreds.ViewerPassword}}')">
+        Viewer
+      </button>
+    </div>
+    <div class="text-xs text-muted" style="margin-top:8px;line-height:1.4;">
+      Admin: <code>{{.DemoCreds.AdminEmail}}</code> / <code>{{.DemoCreds.AdminPassword}}</code>
+    </div>
+  </div>
+  <script>
+    function fillDemoLogin(email, password) {
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = password;
+    }
+  </script>
+  {{end}}
+
+  <p class="auth-footer">{{.Brand.SupportNote}}</p>
+</div>
+{{end}}

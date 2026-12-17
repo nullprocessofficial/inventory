@@ -1,0 +1,126 @@
+{{define "print_label"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{with .Data}}{{.CurrentDisplayName}} — {{.SerialNumber}}{{end}} | {{.Brand.CompanyName}} {{.Brand.AppTitle}}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;700&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fff; color: #000; font-family: 'Inter', sans-serif; }
+
+    .label-page {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .label-card {
+      border: 2px solid #000;
+      border-radius: 12px;
+      padding: 24px;
+      width: 380px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    .label-org {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #666;
+      margin-bottom: 12px;
+    }
+
+    .label-name {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .label-category {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #555;
+      margin-bottom: 16px;
+    }
+
+    .label-qr {
+      margin: 16px auto;
+      display: block;
+      width: 180px;
+      height: 180px;
+    }
+
+    .label-serial {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-top: 12px;
+      padding: 8px 16px;
+      background: #f0f0f0;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .label-meta {
+      margin-top: 12px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .print-btn {
+      display: block;
+      margin: 24px auto 0;
+      padding: 10px 24px;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .print-btn { display: none !important; }
+      .label-page { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+{{with .Data}}
+<div class="label-page">
+  <div class="label-card" style="border-top: 6px solid {{$.Brand.AccentColor}};">
+    {{if $.Brand.HasLogo}}
+    <img src="{{$.Brand.LogoURL}}" alt="{{$.Brand.CompanyName}}" style="max-height:36px;max-width:140px;object-fit:contain;margin:0 auto 6px;display:block;">
+    {{end}}
+    <div class="label-org">{{$.Brand.CompanyName}} · {{$.Brand.AppTitle}}</div>
+    <div class="label-name">{{.CurrentDisplayName}}</div>
+    <div class="label-category">{{categoryLabel .Category}}{{if .Subtype}} · {{.Subtype}}{{end}}</div>
+
+    <img src="/assets/{{.ID}}/qr.png" alt="QR Code for {{.SerialNumber}}"
+         class="label-qr" width="180" height="180">
+
+    <div class="label-serial">{{.SerialNumber}}</div>
+
+    {{if .AssignedTo}}
+    <div class="label-meta">Assigned to: {{.AssignedTo}}</div>
+    {{end}}
+    {{if .Location}}
+    <div class="label-meta">Location: {{.Location}}</div>
+    {{end}}
+
+    <button class="print-btn" onclick="window.print()">🖨 Print Label</button>
+  </div>
+</div>
+{{end}}
+</body>
+</html>
+{{end}}

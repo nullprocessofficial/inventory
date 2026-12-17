@@ -1,0 +1,76 @@
+{{define "content"}}
+<div style="display:flex;flex-direction:column;gap:20px;">
+  <!-- Full Bundles & Live DB Backup -->
+  <div class="card glass" id="card-full-exports">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Full Export &amp; Live Backup</h2>
+        <p class="text-muted text-sm">Admin-only downloads. CSVs use UTF-8 BOM + formula protection for Excel &amp; Google Sheets.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+        <div class="card" style="padding:18px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);border-radius:var(--border-radius);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:14px;">All CSV Reports (.zip)</strong>
+            <span class="category-badge">7 CSVs</span>
+          </div>
+          <p class="text-sm text-muted mb-4">
+            Downloads one archive containing Assets ({{.Data.Counts.Assets}}), Employees ({{.Data.Counts.Employees}}), Accessories Stock ({{.Data.Counts.StockItems}}), Movements ({{.Data.Counts.StockMovements}}), Events ({{.Data.Counts.AssetEvents}}), Renames ({{.Data.Counts.NameChanges}}), and Login Audit ({{.Data.Counts.LoginAudit}}).
+          </p>
+          <a href="/admin/export/zip" class="btn btn-primary btn-sm" id="btn-export-zip">⬇ Download All CSVs (.zip)</a>
+        </div>
+
+        <div class="card" style="padding:18px;background:rgba(16,185,129,0.04);border:1px solid rgba(16,185,129,0.22);border-radius:var(--border-radius);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:14px;">Live SQLite Backup (.db)</strong>
+            <span class="badge-success">WAL-Safe Snapshot</span>
+          </div>
+          <p class="text-sm text-muted mb-4">
+            Consistent single-file SQLite database copy generated live via <code class="font-mono">VACUUM INTO</code>. Contains full tables including user accounts &amp; auth hashes — store securely. (Uploaded photos stay in <code class="font-mono">/photos</code>.)
+          </p>
+          <a href="/admin/export/db" class="btn btn-emerald btn-sm" id="btn-export-db">⬇ Download SQLite Backup (.db)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Individual CSV Reports -->
+  <div class="card glass" id="card-csv-exports">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Individual CSV Reports</h2>
+        <p class="text-muted text-sm">Download a single spreadsheet for reconciliation or reporting (timestamps in UTC)</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="data-table" id="export-csv-table">
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>File</th>
+              <th>Details</th>
+              <th class="text-right">Rows</th>
+              <th class="text-right">Download</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Data.Datasets}}
+            <tr>
+              <td data-label="Report" class="font-bold">{{.Title}}</td>
+              <td data-label="File" class="font-mono text-sm text-muted">{{.Filename}}</td>
+              <td data-label="Details" class="text-sm text-muted">{{.Description}}</td>
+              <td data-label="Rows" class="text-right font-mono">{{.Count}}</td>
+              <td data-label="Download" class="text-right no-label">
+                <a href="/admin/export/csv/{{.Key}}" class="btn btn-xs btn-secondary" id="btn-export-{{.Key}}">⬇ CSV</a>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

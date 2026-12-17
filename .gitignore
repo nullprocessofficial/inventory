@@ -1,0 +1,26 @@
+# Secrets and config
+.env
+docker-compose.override.yml
+
+# Build output
+inventory
+/bin/
+
+# SQLite data & WAL
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Photo storage volume
+photos/
+
+# Editor artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS artifacts
+.DS_Store
+Thumbs.db

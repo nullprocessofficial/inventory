@@ -1,0 +1,74 @@
+{{define "content"}}
+<div class="card glass" id="card-checkin-search">
+  <div class="card-header flex justify-between items-center">
+    <div>
+      <h2 class="card-title">Check In Asset</h2>
+      <p class="text-muted text-sm">Select a currently deployed asset to return to stock</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="search-box mb-4">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" name="q" id="checkin-search"
+             placeholder="Search by Asset Tag, Serial, Assignee Name, or Location..."
+             class="form-control search-input"
+             hx-get="/checkin"
+             hx-trigger="keyup changed delay:300ms"
+             hx-target="#checkin-results"
+             hx-swap="outerHTML"
+             value="{{.Data.Search}}"
+             autofocus>
+    </div>
+    {{template "checkin_results" .Data}}
+  </div>
+</div>
+{{end}}
+
+{{define "checkin_results"}}
+<div id="checkin-results">
+  {{if .Assets}}
+  <div class="table-responsive">
+    <table class="data-table" id="table-checkin-list">
+      <thead>
+        <tr>
+          <th>Asset Tag / Name</th>
+          <th>Serial Number</th>
+          <th>Assigned Employee</th>
+          <th>Model / Subtype</th>
+          <th>Location</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Assets}}
+        <tr id="checkin-row-{{.ID}}">
+          <td data-label="Asset Tag / Name">
+            <a href="/assets/{{.ID}}" class="font-bold text-accent hover:underline">{{.CurrentDisplayName}}</a>
+          </td>
+          <td data-label="Serial Number"><code class="serial-sm">{{.SerialNumber}}</code></td>
+          <td data-label="Assigned Employee">
+            {{if .AssignedTo}}
+            <a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a>
+            {{else}}
+            <span class="text-muted">Unassigned</span>
+            {{end}}
+          </td>
+          <td data-label="Model / Subtype" class="text-sm text-muted">{{.Subtype}}</td>
+          <td data-label="Location" class="text-sm">{{if .Location}}{{.Location}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td data-label="Action" class="text-right">
+            <a href="/checkin/{{.ID}}" class="btn btn-sm btn-secondary">
+              Check In &rarr;
+            </a>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else if .Search}}
+  <div class="empty-state"><p>No deployed assets match "{{.Search}}"</p></div>
+  {{else}}
+  <div class="empty-state"><p>No assets currently deployed.</p></div>
+  {{end}}
+</div>
+{{end}}

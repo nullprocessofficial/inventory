@@ -1,0 +1,196 @@
+{{define "content"}}
+<div class="card glass" id="card-checkout-search">
+  <div class="card-header flex justify-between items-center">
+    <div>
+      <h2 class="card-title">Checkout</h2>
+      <p class="text-muted text-sm">
+        {{if eq .Data.Tab "accessories"}}
+        Select an accessory from stock to issue to an employee
+        {{else}}
+        Select an available in-stock hardware asset to check out to an employee
+        {{end}}
+      </p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div style="display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:12px;">
+      <a href="/checkout?tab=assets"
+         class="btn btn-sm {{if ne .Data.Tab "accessories"}}btn-primary{{else}}btn-ghost{{end}}"
+         id="tab-checkout-assets">💻 Hardware Assets</a>
+      <a href="/checkout?tab=accessories"
+         class="btn btn-sm {{if eq .Data.Tab "accessories"}}btn-primary{{else}}btn-ghost{{end}}"
+         id="tab-checkout-accessories">📦 Accessories</a>
+    </div>
+
+    <div class="search-box mb-4">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" name="q" id="checkout-search"
+             placeholder="{{if eq .Data.Tab "accessories"}}Search accessories by name, spec, or location...{{else}}Search by Asset Tag ({{.Brand.AssetTagPrefix}}-...), Serial Number, Model, or Location...{{end}}"
+             class="form-control search-input"
+             hx-get="/checkout?tab={{.Data.Tab}}"
+             hx-trigger="keyup changed delay:300ms"
+             hx-target="#checkout-results"
+             hx-swap="outerHTML"
+             value="{{.Data.Search}}"
+             autofocus>
+    </div>
+    {{template "checkout_results" .Data}}
+  </div>
+</div>
+
+<!-- Quick Issue Accessory Modal -->
+<div id="checkout-accessory-modal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:460px;margin:20px;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">📦 Issue Accessory</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('checkout-accessory-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Issuing <strong id="checkout-acc-name" class="text-accent"></strong>
+        (Available: <strong id="checkout-acc-avail"></strong>)
+      </p>
+      <form method="post" action="/stock/0/issue" id="checkout-accessory-form">
+        {{.CSRFField}}
+        <input type="hidden" name="return_to" value="checkout">
+
+        <div class="form-row">
+          <div class="form-group mb-3" style="flex:1;">
+            <label class="text-xs text-muted font-bold" for="checkout-acc-assigned">Assign To *</label>
+            <input type="text" id="checkout-acc-assigned" name="assigned_to" required list="employees-list"
+                   autocomplete="off" placeholder="Type employee name..." class="form-control input-sm" style="margin-top:4px;">
+          </div>
+          <div class="form-group mb-3" style="width:88px;">
+            <label class="text-xs text-muted font-bold" for="checkout-acc-qty">Qty</label>
+            <input type="number" id="checkout-acc-qty" name="quantity" value="1" min="1" required
+                   class="form-control input-sm" style="margin-top:4px;">
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted font-bold" for="checkout-acc-notes">Notes (optional)</label>
+          <input type="text" id="checkout-acc-notes" name="notes" placeholder="e.g. Onboarding / replacement"
+                 class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('checkout-accessory-modal').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="btn-confirm-checkout-acc">
+            ✓ Issue Accessory
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openCheckoutAccessoryModal(btn) {
+  const modal = document.getElementById('checkout-accessory-modal');
+  const form = document.getElementById('checkout-accessory-form');
+  form.action = '/stock/' + btn.dataset.id + '/issue';
+  document.getElementById('checkout-acc-name').textContent = btn.dataset.name || '';
+  document.getElementById('checkout-acc-avail').textContent = btn.dataset.max || '0';
+  const qtyEl = document.getElementById('checkout-acc-qty');
+  qtyEl.value = '1';
+  qtyEl.max = btn.dataset.max || '1';
+  const empEl = document.getElementById('checkout-acc-assigned');
+  empEl.value = '';
+  document.getElementById('checkout-acc-notes').value = '';
+  modal.classList.remove('hidden');
+  empEl.focus();
+}
+</script>
+{{end}}
+
+{{define "checkout_results"}}
+<div id="checkout-results">
+  {{if eq .Tab "accessories"}}
+    {{if .StockItems}}
+    <div class="table-responsive">
+      <table class="data-table" id="table-checkout-accessories">
+        <thead>
+          <tr>
+            <th>Accessory</th>
+            <th>Spec / Subtype</th>
+            <th class="text-right">Available</th>
+            <th>Location</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .StockItems}}
+          <tr id="checkout-stock-row-{{.ID}}">
+            <td data-label="Accessory">
+              <a href="/stock/{{.ID}}" class="font-bold text-accent hover:underline">{{.Name}}</a>
+            </td>
+            <td data-label="Spec / Subtype" class="text-sm text-muted">
+              {{if and .Subtype (ne .Subtype .Name)}}{{.Subtype}}{{else}}—{{end}}
+            </td>
+            <td data-label="Available" class="text-right font-mono {{if .IsLowStock}}text-danger{{end}}">
+              {{.QuantityOnHand}}
+            </td>
+            <td data-label="Location" class="text-sm">{{if .Location}}{{.Location}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+            <td data-label="Action" class="text-right">
+              {{if gt .QuantityOnHand 0}}
+              <button type="button" class="btn btn-sm btn-primary"
+                      data-id="{{.ID}}" data-name="{{.Name}}" data-max="{{.QuantityOnHand}}"
+                      onclick="openCheckoutAccessoryModal(this)">
+                Issue &rarr;
+              </button>
+              {{else}}
+              <a href="/stock/{{.ID}}" class="btn btn-sm btn-ghost">Out of Stock · Restock &rarr;</a>
+              {{end}}
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else if .Search}}
+    <div class="empty-state"><p>No accessories match "{{.Search}}"</p></div>
+    {{else}}
+    <div class="empty-state"><p>No accessories found in inventory.</p></div>
+    {{end}}
+  {{else}}
+    {{if .Assets}}
+    <div class="table-responsive">
+      <table class="data-table" id="table-checkout-list">
+        <thead>
+          <tr>
+            <th>Asset Tag / Name</th>
+            <th>Serial Number</th>
+            <th>Model / Subtype</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Assets}}
+          <tr id="checkout-row-{{.ID}}">
+            <td data-label="Asset Tag / Name">
+              <a href="/assets/{{.ID}}" class="font-bold text-accent hover:underline">{{.CurrentDisplayName}}</a>
+            </td>
+            <td data-label="Serial Number"><code class="serial-sm">{{.SerialNumber}}</code></td>
+            <td data-label="Model / Subtype" class="text-sm text-muted">{{.Subtype}}</td>
+            <td data-label="Category"><span class="category-badge">{{categoryLabel .Category}}</span></td>
+            <td data-label="Location" class="text-sm">{{if .Location}}{{.Location}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+            <td data-label="Action" class="text-right">
+              <a href="/checkout/{{.ID}}" class="btn btn-sm btn-primary">
+                Checkout &rarr;
+              </a>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else if .Search}}
+    <div class="empty-state"><p>No available in-stock assets match "{{.Search}}"</p></div>
+    {{else}}
+    <div class="empty-state"><p>No assets currently available in stock for checkout.</p></div>
+    {{end}}
+  {{end}}
+</div>
+{{end}}

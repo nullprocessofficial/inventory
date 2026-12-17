@@ -1,0 +1,77 @@
+{{define "content"}}
+<div class="space-y-6" id="employees-directory-container">
+  <div class="card glass">
+    <div class="card-header flex justify-between items-center">
+      <div>
+        <h2 class="card-title text-xl">Employees Directory</h2>
+        <p class="text-muted text-sm">All staff members who have ever held hardware assets, accessories, or peripherals</p>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-label">Total Staff on Record</span>
+        <span class="stat-pill-val text-accent">{{len .Data}}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      {{if .Data}}
+      <div class="table-responsive">
+        <table class="data-table" id="table-employees-list">
+          <thead>
+            <tr>
+              <th>Employee Name</th>
+              <th>Assigned Hardware Assets</th>
+              <th class="text-center">Hardware Count</th>
+              <th class="text-center">Accessories Held</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Data}}
+            <tr {{if not .IsActive}}class="row-inactive"{{end}}>
+              <td data-label="Employee Name">
+                <a href="/users/profile?name={{.Name}}" class="badge-user hover:underline font-bold text-md {{if not .IsActive}}text-muted{{end}}">
+                  {{if .IsActive}}👤{{else}}🕑{{end}} {{.Name}}
+                </a>
+                {{if not .IsActive}}
+                <span class="badge-muted text-xs" style="margin-left:6px;font-size:10px;opacity:0.6;">no current items</span>
+                {{end}}
+              </td>
+              <td data-label="Assigned Hardware Assets">
+                {{if .Assets}}
+                <div class="flex flex-wrap gap-1">
+                  {{range .Assets}}
+                  <span class="category-badge text-xs">{{.}}</span>
+                  {{end}}
+                </div>
+                {{else}}
+                <span class="text-muted text-xs">—</span>
+                {{end}}
+              </td>
+              <td data-label="Hardware Count" class="text-center font-bold {{if .IsActive}}text-accent{{else}}text-muted{{end}}">
+                {{if .AssetCount}}{{.AssetCount}}{{else}}—{{end}}
+              </td>
+              <td data-label="Accessories Held" class="text-center font-bold {{if .IsActive}}text-amber-400{{else}}text-muted{{end}}">
+                {{if .StockCount}}{{.StockCount}}{{else}}—{{end}}
+              </td>
+              <td data-label="Action" class="text-right">
+                <a href="/users/profile?name={{.Name}}" class="btn btn-sm {{if .IsActive}}btn-secondary{{else}}btn-ghost{{end}}">
+                  View History →
+                </a>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="empty-state">
+        <p>No employees found in inventory records.</p>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</div>
+<style>
+  .row-inactive { opacity: 0.55; }
+  .row-inactive:hover { opacity: 0.85; }
+</style>
+{{end}}

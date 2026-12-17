@@ -1,0 +1,328 @@
+{{define "content"}}
+{{with .Data}}
+<!-- Asset Header -->
+<div class="asset-header card glass">
+  <div class="asset-header-body">
+    <div class="asset-title-row">
+      <h2 class="asset-name">{{.Asset.CurrentDisplayName}}</h2>
+      <span class="status-badge status-{{.Asset.Status}}">{{statusLabel .Asset.Status}}</span>
+      <span class="category-badge">{{categoryLabel .Asset.Category}}</span>
+    </div>
+    <div class="asset-serial">
+      Serial: <code class="serial-number">{{.Asset.SerialNumber}}</code>
+      <span class="immutable-tag" title="Serial number is immutable">🔒 Immutable</span>
+    </div>
+    <div class="asset-meta-row">
+      {{if .Asset.AssignedTo}}<a href="/users/profile?name={{.Asset.AssignedTo}}" class="badge-user hover:underline">👤 {{.Asset.AssignedTo}}</a>{{end}}
+      {{if .Asset.Location}}<span class="meta-item">📍 {{.Asset.Location}}</span>{{end}}
+      {{if .Asset.Subtype}}<span class="meta-item">🏷 {{.Asset.Subtype}}</span>{{end}}
+      {{if .Asset.Vendor}}<span class="meta-item">🏢 {{.Asset.Vendor}}</span>{{end}}
+      {{if .Asset.PurchaseDate}}<span class="meta-item">📅 Purchased {{formatDate .Asset.PurchaseDate}}</span>{{end}}
+      {{if .Asset.WarrantyExpiry}}<span class="meta-item">🛡 Warranty until {{formatDate .Asset.WarrantyExpiry}}</span>{{end}}
+    </div>
+  </div>
+  <div class="asset-header-actions">
+    <a href="/assets/{{.Asset.ID}}/qr.png" target="_blank" class="btn btn-ghost btn-sm" id="btn-view-qr">QR Code</a>
+    <a href="/assets/{{.Asset.ID}}/print" target="_blank" class="btn btn-ghost btn-sm" id="btn-print-label">🖨 Print Label</a>
+    {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+      {{if eq .Asset.Status "in_stock"}}
+      <a href="/checkout/{{.Asset.ID}}" class="btn btn-primary btn-sm" id="btn-checkout">Checkout →</a>
+      {{else if eq .Asset.Status "deployed"}}
+      <button type="button" class="btn btn-sm btn-brand-outline" id="btn-replace-asset"
+        onclick="document.getElementById('replace-asset-modal').classList.remove('hidden')">
+        🔄 Replace / Transfer
+      </button>
+      <a href="/checkin/{{.Asset.ID}}" class="btn btn-emerald btn-sm" id="btn-checkin">← Check In</a>
+      {{else if eq .Asset.Status "in_repair"}}
+      <a href="/checkin/{{.Asset.ID}}" class="btn btn-emerald btn-sm" id="btn-complete-repair">🔧 Complete Repair / Return</a>
+      {{else if eq .Asset.Status "lost"}}
+      <a href="/checkin/{{.Asset.ID}}" class="btn btn-emerald btn-sm" id="btn-recover-asset">✓ Mark Found / Update</a>
+      {{end}}
+    {{end}}
+  </div>
+</div>
+
+{{if and (eq .Asset.Status "deployed") (or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff"))}}
+<!-- Replace / Transfer Asset Modal -->
+<div id="replace-asset-modal" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;text-align:left;">
+  <div class="card glass" style="width:100%;max-width:520px;max-height:90vh;overflow-y:auto;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title" style="display:flex;align-items:center;gap:8px;">🔄 Replace / Transfer Hardware Asset</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('replace-asset-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-xs text-muted mb-3">
+        Replacing <strong class="text-accent">{{.Asset.CurrentDisplayName}}</strong> (<code>{{.Asset.SerialNumber}}</code>) currently assigned to <strong>{{.Asset.AssignedTo}}</strong>.
+      </p>
+      <form method="post" action="/assets/{{.Asset.ID}}/replace">
+        {{$.CSRFField}}
+        <input type="hidden" name="employee_name" value="{{.Asset.AssignedTo}}">
+        <input type="hidden" name="return_to" value="asset">
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Old Asset Status / Outcome</label>
+          <select name="old_status" class="form-control input-sm" style="margin-top:4px;">
+            <option value="in_repair">🔧 Damaged / Needs Repair (In Repair)</option>
+            <option value="in_stock">📦 Good Condition (Return to Stock)</option>
+            <option value="retired">🗄 Retire / Decommission</option>
+            <option value="lost">❌ Lost / Missing</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Select Replacement Asset (In Stock)</label>
+          {{if .AvailableAssets}}
+          <select name="replacement_asset_id" required class="form-control input-sm" style="margin-top:4px;">
+            <option value="">-- Choose replacement asset from stock --</option>
+            {{range .AvailableAssets}}
+            <option value="{{.ID}}">
+              {{.CurrentDisplayName}} ({{.SerialNumber}}){{if .Subtype}} · {{.Subtype}}{{end}}
+            </option>
+            {{end}}
+          </select>
+          {{else}}
+          <div class="alert alert-warning text-xs mt-1" style="padding:6px 10px;background:rgba(239,68,68,0.1);color:#EF4444;border-radius:6px;">
+            ⚠️ No unassigned in-stock assets currently available!
+          </div>
+          {{end}}
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="text-xs text-muted font-bold">Reason / Notes</label>
+          <input type="text" name="notes" placeholder="e.g. Wi-Fi not working, swapped SSD to replacement laptop" class="form-control input-sm" style="margin-top:4px;">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" class="mb-4">
+          <div class="form-group" style="margin:0;">
+            <label class="text-xs text-muted font-bold">Old Asset Photos <span class="text-muted">(optional)</span></label>
+            <div class="photo-upload-zone" style="margin-top:4px;padding:12px;">
+              <input type="file" accept="image/*" multiple class="photo-input">
+              <div class="photo-upload-prompt">
+                <span class="photo-upload-icon">📷</span>
+                <span style="font-size:12px;">Return / damage pics</span>
+              </div>
+              <div class="photo-preview-grid" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+            <input type="hidden" name="photo_after_id">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="text-xs text-muted font-bold">New Asset Before Photos <span class="text-muted">(optional)</span></label>
+            <div class="photo-upload-zone" style="margin-top:4px;padding:12px;">
+              <input type="file" accept="image/*" multiple class="photo-input">
+              <div class="photo-upload-prompt">
+                <span class="photo-upload-icon">📷</span>
+                <span style="font-size:12px;">Handoff before pics</span>
+              </div>
+              <div class="photo-preview-grid" style="display:none;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+            <input type="hidden" name="photo_before_id">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('replace-asset-modal').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" {{if eq (len .AvailableAssets) 0}}disabled{{end}}>
+            🔄 Confirm Replacement
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}
+
+<div class="detail-columns">
+  <!-- Left: Edit + Rename + Admin Correction -->
+  <div class="detail-sidebar">
+    {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+    <!-- Edit form -->
+    <div class="card glass" id="card-edit-asset">
+      <div class="card-header"><h3 class="card-title">Edit Details</h3></div>
+      <div class="card-body">
+        <form method="post" action="/assets/{{.Asset.ID}}/update" id="asset-edit-form">
+          {{$.CSRFField}}
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" class="form-control" id="edit-category">
+              {{range .Categories}}
+              <option value="{{.}}" {{if eq . $.Data.Asset.Category}}selected{{end}}>{{categoryLabel .}}</option>
+              {{end}}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Subtype / Model</label>
+            <input type="text" name="subtype" value="{{.Asset.Subtype}}" class="form-control" id="edit-subtype">
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input type="text" name="location" value="{{.Asset.Location}}" class="form-control" id="edit-location">
+          </div>
+          <div class="form-group">
+            <label>Vendor</label>
+            <input type="text" name="vendor" value="{{.Asset.Vendor}}" class="form-control" id="edit-vendor">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Cost ($)</label>
+              <input type="number" step="0.01" name="cost" value="{{if .Asset.Cost}}{{printf "%.2f" (deref .Asset.Cost)}}{{end}}" class="form-control" id="edit-cost">
+            </div>
+            <div class="form-group">
+              <label>Purchase Date</label>
+              <input type="date" name="purchase_date" value="{{formatDate .Asset.PurchaseDate}}" class="form-control" id="edit-purchase-date">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Warranty Expiry</label>
+            <input type="date" name="warranty_expiry" value="{{formatDate .Asset.WarrantyExpiry}}" class="form-control" id="edit-warranty">
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea name="notes" rows="3" class="form-control" id="edit-notes">{{.Asset.Notes}}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-save-asset">Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Rename form -->
+    <div class="card glass" id="card-rename">
+      <div class="card-header"><h3 class="card-title">Rename Asset</h3></div>
+      <div class="card-body">
+        <form method="post" action="/assets/{{.Asset.ID}}/rename" id="rename-form">
+          {{$.CSRFField}}
+          <div class="form-group">
+            <label>New display name / hostname</label>
+            <input type="text" name="new_name" value="{{.Asset.CurrentDisplayName}}"
+                   class="form-control" id="rename-input" required>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-sm" id="btn-rename">Rename</button>
+        </form>
+      </div>
+    </div>
+
+    {{end}}
+    <!-- Admin serial correction (admin only) -->
+    {{if eq $.Session.UserRole "admin"}}
+    <div class="card glass card-danger" id="card-admin-correct">
+      <div class="card-header">
+        <h3 class="card-title">⚠ Admin: Correct Serial</h3>
+      </div>
+      <div class="card-body">
+        <p class="text-sm text-muted">Use only to correct a data-entry error. This action is logged and cannot be undone silently.</p>
+        <form method="post" action="/assets/{{.Asset.ID}}/admin-correct" id="correct-serial-form">
+          {{$.CSRFField}}
+          <div class="form-group">
+            <label>New Serial Number</label>
+            <input type="text" name="new_serial" class="form-control" id="new-serial" required
+                   placeholder="Enter correct serial number">
+          </div>
+          <div class="form-group">
+            <label>Reason for correction</label>
+            <input type="text" name="reason" class="form-control" id="correction-reason" required
+                   placeholder="e.g. Typo on entry — original label confirmed">
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm" id="btn-correct-serial"
+                  onclick="return confirm('This will log a permanent audit event. Continue?')">
+            Correct Serial
+          </button>
+        </form>
+      </div>
+    </div>
+    {{end}}
+  </div>
+
+  <!-- Right: Timeline + Name History -->
+  <div class="detail-main">
+    <!-- Rename history -->
+    {{if .NameHistory}}
+    <div class="card glass" id="card-name-history">
+      <div class="card-header"><h3 class="card-title">Name History</h3></div>
+      <div class="card-body">
+        <table class="data-table compact">
+          <thead><tr><th>Old Name</th><th>New Name</th><th>By</th><th>When</th></tr></thead>
+          <tbody>
+            {{range .NameHistory}}
+            <tr>
+              <td class="text-muted font-mono text-sm">{{.OldName}}</td>
+              <td class="font-mono text-sm">{{.NewName}}</td>
+              <td>{{.ChangedBy}}</td>
+              <td class="text-muted text-sm">{{formatDateTime .ChangedAt}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {{end}}
+
+    <!-- Event timeline -->
+    <div class="card glass" id="card-timeline">
+      <div class="card-header"><h3 class="card-title">Event Timeline</h3></div>
+      <div class="card-body">
+        {{if .Events}}
+        <div class="timeline">
+          {{range .Events}}
+          <div class="timeline-item event-{{.EventType}}">
+            <div class="timeline-dot">{{eventTypeIcon .EventType}}</div>
+            <div class="timeline-body">
+              <div class="timeline-header">
+                <span class="event-label">{{eventTypeLabel .EventType}}</span>
+                {{if .AssignedTo}}<span class="text-muted">{{if or (eq .EventType "checked_in") (eq .EventType "retired") (eq .EventType "lost")}}from{{else}}→{{end}} <a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a></span>{{end}}
+                <time class="timeline-time">{{formatDateTime .Timestamp}}</time>
+              </div>
+              <div class="timeline-actor text-muted text-sm">by {{.Actor}}</div>
+              {{if .ConditionNotes}}
+              <div class="timeline-notes">{{.ConditionNotes}}</div>
+              {{end}}
+              {{if .LinkedAssetID}}
+              <div style="margin-top:6px;">
+                <a href="/assets/{{.LinkedAssetID}}" class="category-badge hover:underline" style="color:var(--text-primary);border-color:rgba(var(--brand-rgb),0.4);">
+                  🔄 {{.LinkedLabel}} <strong>{{if .LinkedAssetName}}{{.LinkedAssetName}}{{else}}Asset #{{.LinkedAssetID}}{{end}}</strong> →
+                </a>
+              </div>
+              {{end}}
+
+              <!-- Before/After photos -->
+              {{if or .PhotosBefore .PhotosAfter}}
+              <div class="photo-pair">
+                {{range .PhotosBefore}}
+                <div class="photo-card">
+                  <div class="photo-label">Before</div>
+                  <a href="/photos/{{.ID}}" target="_blank">
+                    <img src="/photos/{{.ID}}" alt="Before photo" class="event-photo" loading="lazy">
+                  </a>
+                  <div class="photo-stats text-sm text-muted">
+                    {{formatBytes .OriginalSizeBytes}} →
+                    {{formatBytes .CompressedSizeBytes}}
+                    ({{savings .OriginalSizeBytes .CompressedSizeBytes}}% saved)
+                  </div>
+                </div>
+                {{end}}
+                {{range .PhotosAfter}}
+                <div class="photo-card">
+                  <div class="photo-label">After</div>
+                  <a href="/photos/{{.ID}}" target="_blank">
+                    <img src="/photos/{{.ID}}" alt="After photo" class="event-photo" loading="lazy">
+                  </a>
+                  <div class="photo-stats text-sm text-muted">
+                    {{formatBytes .OriginalSizeBytes}} →
+                    {{formatBytes .CompressedSizeBytes}}
+                    ({{savings .OriginalSizeBytes .CompressedSizeBytes}}% saved)
+                  </div>
+                </div>
+                {{end}}
+              </div>
+              {{end}}
+            </div>
+          </div>
+          {{end}}
+        </div>
+        {{else}}
+        <div class="empty-state"><p>No events yet.</p></div>
+        {{end}}
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}

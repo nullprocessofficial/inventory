@@ -1,0 +1,82 @@
+{{define "content"}}
+{{with .Data}}
+<div class="card glass max-w-lg" id="card-checkin-form">
+  <div class="card-header">
+    <h2 class="card-title">{{if eq .Status "in_repair"}}Update Repair / Return: {{.CurrentDisplayName}}{{else if eq .Status "lost"}}Recover / Update: {{.CurrentDisplayName}}{{else}}Check In: {{.CurrentDisplayName}}{{end}}</h2>
+    <div class="asset-summary-chip">
+      <code class="serial-sm">{{.SerialNumber}}</code>
+      <span class="status-badge status-{{.Status}}">{{statusLabel .Status}}</span>
+      {{if .AssignedTo}}<a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a>{{end}}
+    </div>
+  </div>
+  <div class="card-body">
+    <form method="post" action="/checkin/{{.ID}}" id="checkin-submit-form">
+      {{$.CSRFField}}
+
+      <div class="form-group">
+        <label>Outcome</label>
+        <div class="outcome-grid" id="outcome-grid">
+          <label class="outcome-option">
+            <input type="radio" name="outcome" value="in_stock" checked>
+            <div class="outcome-card">
+              <span class="outcome-icon">✅</span>
+              <span class="outcome-label">Return to Stock</span>
+            </div>
+          </label>
+          <label class="outcome-option">
+            <input type="radio" name="outcome" value="in_repair">
+            <div class="outcome-card">
+              <span class="outcome-icon">🔧</span>
+              <span class="outcome-label">Send to Repair</span>
+            </div>
+          </label>
+          <label class="outcome-option">
+            <input type="radio" name="outcome" value="retired">
+            <div class="outcome-card">
+              <span class="outcome-icon">🗄</span>
+              <span class="outcome-label">Retire</span>
+            </div>
+          </label>
+          <label class="outcome-option">
+            <input type="radio" name="outcome" value="lost">
+            <div class="outcome-card">
+              <span class="outcome-icon">⚠</span>
+              <span class="outcome-label">Mark Lost</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="checkin-notes">Condition Notes</label>
+        <textarea id="checkin-notes" name="condition_notes" rows="3"
+                  class="form-control"
+                  placeholder="Describe the condition on return — note any damage, scratches, missing accessories…"></textarea>
+      </div>
+
+      <!-- After photos (multiple supported for multi-spot damage) -->
+      <div class="form-group">
+        <label>Inspection / Damage Photos <span class="text-muted">(Multiple photos supported for different damage spots)</span></label>
+        <div class="photo-upload-zone" id="photo-after-zone">
+          <input type="file" id="photo-after-input" accept="image/*" multiple
+                 class="photo-input" data-target="photo_after_id">
+          <div class="photo-upload-prompt" id="photo-after-prompt">
+            <span class="photo-upload-icon">📷</span>
+            <span>Tap to take or upload photos (multiple allowed)</span>
+          </div>
+          <div class="photo-preview-grid" id="photo-after-preview-grid" style="display:none;gap:10px;flex-wrap:wrap;margin-top:10px;"></div>
+        </div>
+        <input type="hidden" name="photo_after_id" id="photo_after_id">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-emerald" id="btn-confirm-checkin">
+          ✓ Confirm Check In
+        </button>
+        <a href="/checkin" class="btn btn-ghost">← Back</a>
+      </div>
+    </form>
+  </div>
+</div>
+{{end}}
+{{end}}

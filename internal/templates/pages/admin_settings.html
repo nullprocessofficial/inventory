@@ -1,0 +1,373 @@
+{{define "content"}}
+{{with .Data}}
+<div style="display:flex;flex-direction:column;gap:20px;">
+
+  <!-- Live White-Label Preview -->
+  <div class="card glass" id="card-brand-preview">
+    <div class="card-header flex justify-between items-center">
+      <div>
+        <h2 class="card-title">Live White-Label Preview</h2>
+        <p class="text-muted text-sm">Changes made below update the login screen, sidebar, browser titles, 2FA issuer, and printable QR labels across the entire app.</p>
+      </div>
+      {{if .Brand.IsCustomized}}
+      <span class="badge-success">Custom Brand Active</span>
+      {{else}}
+      <span class="badge-muted">Using Default Config</span>
+      {{end}}
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
+        <!-- Sidebar preview -->
+        <div style="padding:16px;border-radius:10px;background:rgba(10,12,16,0.9);border:1px solid var(--border-color);">
+          <div class="text-xs text-muted mb-3" style="text-transform:uppercase;letter-spacing:0.08em;">Sidebar Header Preview</div>
+          <div class="logo" style="padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);">
+            <img id="preview-logo-img"
+                 src="{{if .Brand.HasLogo}}{{.Brand.LogoURL}}{{end}}"
+                 alt="Preview logo"
+                 class="brand-logo-img {{if not .Brand.HasLogo}}hidden{{end}}">
+            <span id="preview-monogram"
+                  class="brand-monogram {{if .Brand.HasLogo}}hidden{{end}}"
+                  style="background: {{.Brand.AccentColor}};">{{.Brand.Initial}}</span>
+            <span class="logo-text">
+              <strong id="preview-company" style="color: {{.Brand.AccentLight}};">{{.Brand.CompanyName}}</strong>
+              <small id="preview-subtitle">{{.Brand.Subtitle}}</small>
+            </span>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+            <span id="preview-pill" style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;background:{{.Brand.AccentColor}};color:{{.Brand.OnPrimary}};">Primary Button</span>
+            <span id="preview-tag" class="font-mono text-xs text-muted">Tag hint: {{.Brand.AssetTagPrefix}}-LT-108</span>
+          </div>
+        </div>
+
+        <!-- Print label preview -->
+        <div style="padding:16px;border-radius:10px;background:#ffffff;color:#111827;border:1px solid var(--border-color);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+          <div style="width:100%;max-width:240px;border:2px solid #111827;border-top:5px solid {{.Brand.AccentColor}};border-radius:8px;padding:12px;" id="preview-label-card">
+            <img id="preview-label-logo"
+                 src="{{if .Brand.HasLogo}}{{.Brand.LogoURL}}{{end}}"
+                 alt="Label logo"
+                 style="max-height:24px;max-width:110px;object-fit:contain;margin:0 auto 4px;{{if not .Brand.HasLogo}}display:none;{{else}}display:block;{{end}}">
+            <div style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;" id="preview-label-org">
+              {{.Brand.CompanyName}} · {{.Brand.AppTitle}}
+            </div>
+            <div style="font-size:15px;font-weight:700;margin-top:4px;" id="preview-label-tag">{{.Brand.AssetTagPrefix}}-LT-101</div>
+            <div style="font-size:11px;font-family:monospace;background:#f3f4f6;padding:2px 8px;border-radius:4px;display:inline-block;margin-top:6px;">SN-SAMPLE-001</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Company Details & Theme Color + Logo Upload -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start;">
+    <!-- Company Name & Palette Form -->
+    <div class="card glass" id="card-brand-details">
+      <div class="card-header">
+        <h3 class="card-title">Company Identity &amp; Theme</h3>
+        <p class="text-muted text-sm">Customize name, sector tagline, asset tag prefix, and brand accent color.</p>
+      </div>
+      <div class="card-body">
+        <form method="post" action="/admin/settings" id="brand-settings-form">
+          {{$.CSRFField}}
+          <div class="form-row">
+            <div class="form-group required-field">
+              <label for="company_name">Company Name <span class="required-star">*</span></label>
+              <input type="text" id="company_name" name="company_name" required maxlength="80"
+                     value="{{.Brand.CompanyName}}" class="form-control" placeholder="e.g. Northstar Logistics">
+            </div>
+            <div class="form-group">
+              <label for="subtitle">Subtitle / Sector Tagline</label>
+              <input type="text" id="subtitle" name="subtitle" maxlength="80"
+                     value="{{.Brand.Subtitle}}" class="form-control" placeholder="e.g. IT ASSET MANAGEMENT">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="app_title">Portal / App Title</label>
+              <input type="text" id="app_title" name="app_title" maxlength="80"
+                     value="{{.Brand.AppTitle}}" class="form-control" placeholder="e.g. AssetFlow">
+              <small class="form-hint">Shown in browser tabs, printable labels &amp; 2FA authenticator.</small>
+            </div>
+            <div class="form-group">
+              <label for="asset_tag_prefix">Asset Tag Prefix</label>
+              <input type="text" id="asset_tag_prefix" name="asset_tag_prefix" maxlength="16"
+                     value="{{.Brand.AssetTagPrefix}}" class="form-control font-mono" placeholder="e.g. AST">
+              <small class="form-hint">Used for tag hints &amp; demo seed tags (e.g. NST-LT-101).</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="accent_color">Brand Accent Color</label>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="color" id="accent_color_picker" value="{{.Brand.AccentColor}}"
+                     style="width:46px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);cursor:pointer;">
+              <input type="text" id="accent_color" name="accent_color" value="{{.Brand.AccentColor}}"
+                     pattern="^#[0-9A-Fa-f]{6}$" maxlength="7" class="form-control font-mono" placeholder="#2563EB">
+              <button type="button" id="btn-detect-logo-color"
+                      class="btn btn-sm btn-secondary {{if not .Brand.HasLogo}}hidden{{end}}"
+                      style="white-space:nowrap;"
+                      onclick="detectColorFromPreviewLogo(true)">
+                ✨ Detect from Logo
+              </button>
+            </div>
+            <div id="logo-color-hint" class="text-xs text-muted hidden" style="margin-top:6px;"></div>
+            <div class="color-swatch-row" aria-label="Color presets">
+              {{range .ColorPresets}}
+              <button type="button"
+                      class="color-swatch {{if eq .Hex $.Data.Brand.AccentColor}}selected{{end}}"
+                      style="background:{{.Hex}};"
+                      title="{{.Name}} ({{.Hex}})"
+                      onclick="selectBrandColor('{{.Hex}}')"></button>
+              {{end}}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="support_note">Login Screen Footer Note</label>
+            <input type="text" id="support_note" name="support_note" maxlength="160"
+                   value="{{.Brand.SupportNote}}" class="form-control"
+                   placeholder="e.g. Internal IT Portal — Contact helpdesk@company.com">
+          </div>
+
+          <div class="form-actions" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <button type="submit" class="btn btn-primary" id="btn-save-brand">Save Branding</button>
+          </div>
+        </form>
+
+        <form method="post" action="/admin/settings/reset" style="margin-top:12px;"
+              onsubmit="return confirm('Reset all company branding back to .env defaults?');">
+          {{$.CSRFField}}
+          <button type="submit" class="btn btn-ghost btn-sm" id="btn-reset-brand">↺ Reset Branding to Defaults</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Company Logo Upload Card -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card glass" id="card-brand-logo">
+        <div class="card-header">
+          <h3 class="card-title">Company Logo</h3>
+          <p class="text-muted text-sm">Upload a PNG, JPG, WebP, or GIF logo (max 2 MB). Transparent PNG/WebP works best.</p>
+        </div>
+        <div class="card-body">
+          <form method="post" action="/admin/settings/logo" enctype="multipart/form-data" id="brand-logo-form">
+            {{$.CSRFField}}
+            <div class="form-group">
+              <label for="logo-file-input">Choose Logo File</label>
+              <input type="file" id="logo-file-input" name="logo" accept="image/png,image/jpeg,image/webp,image/gif"
+                     required class="form-control" style="padding:8px;">
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);margin-bottom:12px;cursor:pointer;">
+              <input type="checkbox" name="auto_color" value="1" checked>
+              Auto-detect &amp; apply brand accent color from uploaded logo
+            </label>
+            <div class="form-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-upload-logo">⬆ Upload &amp; Apply Logo</button>
+            </div>
+          </form>
+
+          {{if .Brand.HasLogo}}
+          <form method="post" action="/admin/settings/logo/clear" style="margin-top:12px;"
+                onsubmit="return confirm('Remove the custom logo and use the monogram icon?');">
+            {{$.CSRFField}}
+            <button type="submit" class="btn btn-ghost btn-sm" id="btn-clear-logo">✕ Remove Custom Logo</button>
+          </form>
+          {{end}}
+        </div>
+      </div>
+
+      {{if .DemoMode}}
+      <!-- Demo Mode Controls -->
+      <div class="card glass" id="card-demo-controls" style="border-color:rgba(var(--brand-rgb),0.35);">
+        <div class="card-header flex justify-between items-center">
+          <div>
+            <h3 class="card-title">Demo Environment Controls</h3>
+            <p class="text-muted text-sm">Active because <code class="font-mono">DEMO_MODE=true</code>. Set to <code class="font-mono">false</code> in production.</p>
+          </div>
+          <span class="badge-success">Demo Active</span>
+        </div>
+        <div class="card-body">
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px;line-height:1.6;">
+            <div><strong>Admin:</strong> <code>{{.DemoCreds.AdminEmail}}</code> / <code>{{.DemoCreds.AdminPassword}}</code></div>
+            <div><strong>Staff:</strong> <code>{{.DemoCreds.StaffEmail}}</code> / <code>{{.DemoCreds.StaffPassword}}</code></div>
+            <div><strong>Viewer:</strong> <code>{{.DemoCreds.ViewerEmail}}</code> / <code>{{.DemoCreds.ViewerPassword}}</code></div>
+          </div>
+
+          <form method="post" action="/admin/demo/reset" id="demo-reset-form"
+                onsubmit="return confirm('Reset all sample assets, accessories, events, and audit logs to fresh demo test data?');">
+            {{$.CSRFField}}
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);margin-bottom:12px;cursor:pointer;">
+              <input type="checkbox" name="reset_branding" value="1">
+              Also reset company name, logo &amp; color back to defaults
+            </label>
+            <button type="submit" class="btn btn-secondary btn-sm" id="btn-reset-demo-data">
+              🔄 Reset Sample Demo Data
+            </button>
+          </form>
+        </div>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const companyInput = document.getElementById('company_name');
+  const subtitleInput = document.getElementById('subtitle');
+  const appTitleInput = document.getElementById('app_title');
+  const prefixInput = document.getElementById('asset_tag_prefix');
+  const colorText = document.getElementById('accent_color');
+  const colorPicker = document.getElementById('accent_color_picker');
+  const logoInput = document.getElementById('logo-file-input');
+
+  const pCompany = document.getElementById('preview-company');
+  const pSubtitle = document.getElementById('preview-subtitle');
+  const pMonogram = document.getElementById('preview-monogram');
+  const pLogoImg = document.getElementById('preview-logo-img');
+  const pPill = document.getElementById('preview-pill');
+  const pTag = document.getElementById('preview-tag');
+  const pLabelCard = document.getElementById('preview-label-card');
+  const pLabelLogo = document.getElementById('preview-label-logo');
+  const pLabelOrg = document.getElementById('preview-label-org');
+  const pLabelTag = document.getElementById('preview-label-tag');
+  const detectBtn = document.getElementById('btn-detect-logo-color');
+  const colorHint = document.getElementById('logo-color-hint');
+
+  function contrastTextForHex(hex) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luma > 0.62 ? '#0F172A' : '#FFFFFF';
+  }
+
+  function updatePreview() {
+    const comp = (companyInput.value || 'Company').trim();
+    const sub = (subtitleInput.value || '').trim();
+    const appTitle = (appTitleInput.value || 'AssetFlow').trim();
+    const prefix = (prefixInput.value || 'AST').trim().toUpperCase();
+    const hex = colorText.value.trim();
+
+    pCompany.textContent = comp;
+    pSubtitle.textContent = sub;
+    pSubtitle.style.display = sub ? 'block' : 'none';
+    pMonogram.textContent = comp.charAt(0).toUpperCase() || 'A';
+    pTag.textContent = 'Tag hint: ' + prefix + '-LT-108';
+    pLabelOrg.textContent = comp + ' · ' + appTitle;
+    pLabelTag.textContent = prefix + '-LT-101';
+
+    if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+      pMonogram.style.background = hex;
+      pMonogram.style.color = contrastTextForHex(hex);
+      pPill.style.background = hex;
+      pPill.style.color = contrastTextForHex(hex);
+      pCompany.style.color = hex;
+      pLabelCard.style.borderTopColor = hex;
+    }
+  }
+
+  window.selectBrandColor = function(hex) {
+    colorText.value = hex.toUpperCase();
+    colorPicker.value = hex.toUpperCase();
+    document.querySelectorAll('.color-swatch').forEach(el => {
+      el.classList.toggle('selected', (el.getAttribute('title') || '').includes(hex.toUpperCase()));
+    });
+    updatePreview();
+  };
+
+  function extractDominantColorFromImg(imgEl) {
+    const w = Math.min(64, imgEl.naturalWidth || 64);
+    const h = Math.min(64, imgEl.naturalHeight || 64);
+    if (!w || !h) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgEl, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const buckets = {};
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a < 128) continue;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const delta = maxC - minC;
+      const sat = maxC > 0 ? delta / maxC : 0;
+      const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      if (luma > 0.90 || luma < 0.08 || sat < 0.18 || delta < 24) continue;
+      const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+      if (!buckets[key]) buckets[key] = { weight: 0, r: 0, g: 0, b: 0 };
+      const wt = (a / 255) * (1 + sat * 2);
+      buckets[key].weight += wt;
+      buckets[key].r += r * wt;
+      buckets[key].g += g * wt;
+      buckets[key].b += b * wt;
+    }
+    let best = null;
+    for (const k in buckets) {
+      if (!best || buckets[k].weight > best.weight) best = buckets[k];
+    }
+    if (!best || best.weight === 0) return null;
+    const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+    return '#' + toHex(best.r / best.weight) + toHex(best.g / best.weight) + toHex(best.b / best.weight);
+  }
+
+  window.detectColorFromPreviewLogo = function(apply) {
+    if (!pLogoImg || pLogoImg.classList.contains('hidden') || !pLogoImg.complete) return;
+    const hex = extractDominantColorFromImg(pLogoImg);
+    if (!hex) {
+      if (colorHint) {
+        colorHint.textContent = 'Monochrome/grayscale logo detected — choose an accent color manually.';
+        colorHint.classList.remove('hidden');
+      }
+      return;
+    }
+    if (apply) {
+      selectBrandColor(hex);
+    }
+    if (colorHint) {
+      colorHint.innerHTML = 'Detected logo color: <code class="font-mono">' + hex + '</code>' +
+        (apply ? ' (applied to preview — click Save Branding to persist)' : ' <button type="button" class="btn btn-xs btn-ghost" onclick="selectBrandColor(\'' + hex + '\')">Apply</button>');
+      colorHint.classList.remove('hidden');
+    }
+  };
+
+  colorPicker.addEventListener('input', function() {
+    colorText.value = colorPicker.value.toUpperCase();
+    updatePreview();
+  });
+  colorText.addEventListener('input', function() {
+    if (/^#[0-9A-Fa-f]{6}$/.test(colorText.value.trim())) {
+      colorPicker.value = colorText.value.trim().toUpperCase();
+    }
+    updatePreview();
+  });
+
+  [companyInput, subtitleInput, appTitleInput, prefixInput].forEach(el => {
+    el.addEventListener('input', updatePreview);
+  });
+
+  let lastObjURL = null;
+  if (logoInput) {
+    logoInput.addEventListener('change', function() {
+      const f = logoInput.files && logoInput.files[0];
+      if (!f) return;
+      if (lastObjURL) URL.revokeObjectURL(lastObjURL);
+      const url = URL.createObjectURL(f);
+      lastObjURL = url;
+      pLogoImg.onload = function() {
+        if (detectBtn) detectBtn.classList.remove('hidden');
+        detectColorFromPreviewLogo(true);
+      };
+      pLogoImg.src = url;
+      pLogoImg.classList.remove('hidden');
+      pMonogram.classList.add('hidden');
+      pLabelLogo.src = url;
+      pLabelLogo.style.display = 'block';
+    });
+  }
+})();
+</script>
+{{end}}
+{{end}}

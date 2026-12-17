@@ -1,0 +1,101 @@
+{{define "content"}}
+<div class="card glass" id="card-admin-users">
+  <div class="card-header">
+    <h2 class="card-title">User Management</h2>
+    <button class="btn btn-primary btn-sm" id="btn-show-create-user"
+            onclick="document.getElementById('create-user-panel').classList.toggle('hidden')">
+      + Create User
+    </button>
+  </div>
+  <div class="card-body">
+    <!-- Create user form -->
+    <div class="card glass hidden mb-4" id="create-user-panel">
+      <div class="card-header"><h3 class="card-title">New User</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/users" id="create-user-form">
+          {{.CSRFField}}
+          <div class="form-row">
+            <div class="form-group">
+              <label for="new-email">Email</label>
+              <input type="email" id="new-email" name="email" required class="form-control" placeholder="user@example.com">
+            </div>
+            <div class="form-group">
+              <label for="new-role">Role</label>
+              <select id="new-role" name="role" class="form-control">
+                <option value="viewer">Viewer (read-only)</option>
+                <option value="staff">Staff (checkout/check-in)</option>
+                <option value="admin">Admin (full access)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="new-password">Initial Password</label>
+              <input type="password" id="new-password" name="password" required class="form-control" minlength="8">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-create-user">Create User</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Users table -->
+    {{with .Data}}
+    <table class="data-table" id="users-table">
+      <thead>
+        <tr><th>Email</th><th>Role</th><th>2FA</th><th>Last Login</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {{range .}}
+        <tr>
+          <td data-label="Email" class="font-bold">👤 {{.Email}}</td>
+          <td data-label="Role"><span class="role-badge role-{{.Role}}">{{.Role}}</span></td>
+          <td>{{if .TOTPEnabled}}<span class="badge-success">Enabled</span>{{else}}<span class="badge-muted">Disabled</span>{{end}}</td>
+          <td class="text-muted text-sm">{{formatDateTimePtr .LastLoginAt}}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <form method="post" action="/admin/users/{{.ID}}/role" style="margin:0;display:inline-block;" id="role-form-{{.ID}}">
+                {{$.CSRFField}}
+                <select name="role" class="form-control select-xs" style="width:110px;padding:4px 8px;height:28px;display:inline-block;" onchange="this.form.submit()">
+                  <option value="viewer" {{if eq .Role "viewer"}}selected{{end}}>Viewer</option>
+                  <option value="staff"  {{if eq .Role "staff"}}selected{{end}}>Staff</option>
+                  <option value="admin"  {{if eq .Role "admin"}}selected{{end}}>Admin</option>
+                </select>
+              </form>
+              <button class="btn btn-xs btn-secondary" style="height:28px;padding:0 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" onclick="document.getElementById('reset-pw-modal-{{.ID}}').classList.remove('hidden')">
+                🔑 Reset Password
+              </button>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+  </div>
+</div>
+
+{{range .Data}}
+<!-- Reset Password Modal for User {{.ID}} -->
+<div id="reset-pw-modal-{{.ID}}" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')" style="position:fixed;inset:0;padding:16px;overflow-y:auto;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div class="card glass" style="width:100%;max-width:380px;">
+    <div class="card-header flex justify-between items-center">
+      <h3 class="card-title">🔑 Reset User Password</h3>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('reset-pw-modal-{{.ID}}').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="card-body">
+      <p class="text-sm text-muted mb-3">Set a new password for <strong>{{.Email}}</strong>:</p>
+      <form method="post" action="/admin/users/{{.ID}}/password">
+        {{$.CSRFField}}
+        <div class="form-group mb-4">
+          <label class="text-xs text-muted">New Password</label>
+          <input type="password" name="new_password" required placeholder="At least 6 characters" class="form-control input-sm" minlength="6">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('reset-pw-modal-{{.ID}}').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save New Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}

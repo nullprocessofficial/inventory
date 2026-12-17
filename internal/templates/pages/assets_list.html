@@ -1,0 +1,45 @@
+{{define "content"}}
+<!-- Filters -->
+<div class="card glass filter-bar" id="filter-bar">
+  <form id="asset-filter-form"
+        hx-get="/assets"
+        hx-trigger="change, submit"
+        hx-target="#asset-table-wrapper"
+        hx-push-url="true">
+    <div class="filter-row">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" name="q" value="{{.Data.Filter.Search}}"
+               placeholder="Search serial, name, user, subtype, location…"
+               class="form-control search-input" id="asset-search"
+               hx-get="/assets" hx-trigger="keyup changed delay:350ms"
+               hx-include="#asset-filter-form" hx-push-url="true"
+               hx-target="#asset-table-wrapper">
+      </div>
+      <select name="category" class="form-control select-sm" id="filter-category">
+        <option value="">All Categories</option>
+        {{range .Data.Categories}}
+        <option value="{{.}}" {{if eq . $.Data.Filter.Category}}selected{{end}}>{{categoryLabel .}}</option>
+        {{end}}
+      </select>
+      <select name="status" class="form-control select-sm" id="filter-status">
+        <option value="">All Statuses</option>
+        {{range .Data.Statuses}}
+        <option value="{{.}}" {{if eq . $.Data.Filter.Status}}selected{{end}}>{{statusLabel .}}</option>
+        {{end}}
+      </select>
+      <input type="text" name="assigned_to" value="{{.Data.Filter.AssignedTo}}"
+             placeholder="Assigned to…" class="form-control input-sm" id="filter-assigned">
+      <a href="/assets" class="btn btn-ghost btn-sm" id="btn-clear-filters">Clear</a>
+      {{if or (eq $.Session.UserRole "admin") (eq $.Session.UserRole "staff")}}
+      <a href="/assets/new" class="btn btn-primary btn-sm" id="btn-new-asset">+ New Asset</a>
+      {{end}}
+    </div>
+  </form>
+</div>
+
+<!-- Asset Table -->
+<div id="asset-table-wrapper">
+  {{template "partial_asset_list" .Data}}
+</div>
+{{end}}

@@ -1,0 +1,47 @@
+{{define "partial_stock_list"}}
+{{if .Items}}
+<div class="table-container">
+  <table class="data-table" id="stock-table">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Spec / Subtype</th>
+        <th class="text-right">Total</th>
+        <th class="text-right">Checked Out</th>
+        <th class="text-right">Available</th>
+        <th>Location</th>
+        <th>Last Updated</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Items}}
+      <tr class="stock-row {{if .IsLowStock}}row-low-stock{{end}}" id="stock-row-{{.ID}}">
+        <td data-label="Item">
+          <a href="/stock/{{.ID}}" class="asset-name-link">{{.Name}}</a>
+        </td>
+        <td data-label="Spec" class="text-muted">{{if and .Subtype (ne .Subtype .Name)}}{{.Subtype}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+        <td data-label="Total" class="text-right font-mono text-muted">{{.TotalQuantity}}</td>
+        <td data-label="Checked Out" class="text-right font-mono" style="color: var(--brand-crimson);">
+          {{if gt .CheckedOut 0}}{{.CheckedOut}}{{else}}<span class="text-muted">—</span>{{end}}
+        </td>
+        <td data-label="Available" class="text-right font-mono {{if .IsLowStock}}text-danger{{end}}">{{.QuantityOnHand}}</td>
+        <td data-label="Location" class="text-muted">{{if .Location}}{{.Location}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+        <td data-label="Updated" class="text-muted text-sm">{{formatDateTime .LastUpdated}}</td>
+        <td class="no-label">
+          <a href="/stock/{{.ID}}" class="btn btn-ghost btn-xs" id="btn-stock-{{.ID}}">Manage →</a>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  <div class="table-footer">
+    <span class="text-muted text-sm">{{len .Items}} item{{if ne (len .Items) 1}}s{{end}}</span>
+  </div>
+</div>
+{{else}}
+<div class="empty-state" id="stock-empty">
+  <p>No stock items found.</p>
+</div>
+{{end}}
+{{end}}

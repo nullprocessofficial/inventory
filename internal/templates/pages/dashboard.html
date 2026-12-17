@@ -1,0 +1,110 @@
+{{define "content"}}
+{{with .Data}}
+<!-- Dashboard Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card glass" id="stat-total-assets">
+    <div class="stat-icon stat-icon-crimson">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-value text-crimson">{{.TotalAssets}}</div>
+      <div class="stat-label">Total Assets On Record</div>
+    </div>
+  </div>
+
+  <div class="stat-card glass" id="stat-stock-items">
+    <div class="stat-icon stat-icon-emerald">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73L12 2 4 6.27A2 2 0 003 8v8a2 2 0 001 1.73L12 22l8-4.27A2 2 0 0021 16z"/></svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-value">{{.TotalStock}}</div>
+      <div class="stat-label">Accessory Types Tracked</div>
+    </div>
+  </div>
+
+  <div class="stat-card glass {{if gt .LowStockCount 0}}stat-card-warning{{end}}" id="stat-low-stock">
+    <div class="stat-icon stat-icon-amber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-value">{{.LowStockCount}}</div>
+      <div class="stat-label">Low Accessory Alerts</div>
+    </div>
+  </div>
+</div>
+
+<!-- Asset breakdown by category/status -->
+{{if .AssetCounts}}
+<div class="dashboard-row">
+  <div class="card glass" id="card-asset-breakdown">
+    <div class="card-header">
+      <h3 class="card-title">Asset Breakdown</h3>
+    </div>
+    <div class="card-body" style="padding: 8px 0;">
+      <div class="breakdown-header">
+        <span>Category</span>
+        <span>Status</span>
+        <span class="breakdown-count-label">Count</span>
+      </div>
+      {{range .AssetCounts}}
+      <div class="breakdown-row">
+        <span class="category-badge">{{categoryLabel .Category}}</span>
+        <span class="status-badge status-{{.Status}}">{{statusLabel .Status}}</span>
+        <span class="breakdown-count font-mono">{{.Count}}</span>
+      </div>
+      {{end}}
+    </div>
+  </div>
+
+  <!-- Low stock alerts widget -->
+  <div class="card glass" id="card-low-stock"
+       hx-get="/dashboard/low-stock"
+       hx-trigger="every 60s"
+       hx-swap="innerHTML">
+    <div class="card-header">
+      <h3 class="card-title">Low Accessory Stock Alerts</h3>
+    </div>
+    <div class="card-body">
+      {{template "partial_low_stock_alerts" .LowStockItems}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+<!-- Recent Activity -->
+<div class="card glass" id="card-recent-activity">
+  <div class="card-header">
+    <h3 class="card-title">Recent Activity</h3>
+    <a href="/assets" class="card-action">View all →</a>
+  </div>
+  <div class="card-body">
+    {{if .RecentEvents}}
+    <div class="activity-feed">
+      {{range .RecentEvents}}
+      <div class="activity-item">
+        <div class="activity-icon event-{{.EventType}}">{{eventTypeIcon .EventType}}</div>
+        <div class="activity-body">
+          <div class="activity-title">
+            {{eventTypeLabel .EventType}}
+            {{if .AssetName}}· <a href="/assets/{{.AssetID}}" class="font-bold text-accent hover:underline">{{.AssetName}}</a>{{end}}
+            {{if .AssignedTo}}{{if or (eq .EventType "checked_in") (eq .EventType "retired") (eq .EventType "lost")}}from{{else}}→{{end}} <a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a>{{end}}
+          </div>
+          <div class="activity-meta">
+            by {{.Actor}} · <time>{{formatDateTime .Timestamp}}</time>
+          </div>
+          {{if .ConditionNotes}}
+          <div class="activity-notes">{{.ConditionNotes}}</div>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <div class="empty-state">
+      <p>No activity yet. <a href="/assets/new">Add your first asset →</a></p>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{end}}

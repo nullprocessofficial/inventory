@@ -1,0 +1,110 @@
+{{define "content"}}
+<div class="space-y-6">
+  <!-- Asset Action Logs Card -->
+  <div class="card glass" id="card-asset-events-log">
+    <div class="card-header flex justify-between items-center">
+      <div>
+        <h2 class="card-title">Asset Action Logs</h2>
+        <p class="text-muted text-sm">Full activity history of asset checkouts, check-ins, repairs, and updates</p>
+      </div>
+      <a href="/admin/export" class="btn btn-secondary btn-sm" id="btn-audit-export">⬇ Export Data</a>
+    </div>
+    <div class="card-body">
+      {{with .Data.AssetEvents}}
+      {{if .}}
+      <div class="table-responsive">
+        <table class="data-table" id="asset-events-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Asset ID / Name</th>
+              <th>Action Event</th>
+              <th>Performed By</th>
+              <th>Assignee</th>
+              <th>Notes / Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr>
+              <td data-label="Timestamp" class="text-muted text-sm font-mono">{{formatDateTime .Timestamp}}</td>
+              <td data-label="Asset ID / Name">
+                <a href="/assets/{{.AssetID}}" class="font-bold text-accent hover:underline">{{if .AssetName}}{{.AssetName}}{{else}}Asset #{{.AssetID}}{{end}}</a>
+              </td>
+              <td data-label="Action Event">
+                {{if eq .EventType "checked_out"}}
+                <span class="status-badge status-deployed">Checked Out</span>
+                {{else if eq .EventType "checked_in"}}
+                <span class="status-badge status-in_stock">Checked In</span>
+                {{else if eq .EventType "repaired"}}
+                <span class="status-badge status-in_repair">Repaired</span>
+                {{else if eq .EventType "retired"}}
+                <span class="status-badge status-retired">Retired</span>
+                {{else if eq .EventType "lost"}}
+                <span class="status-badge status-lost">Lost</span>
+                {{else}}
+                <span class="status-badge status-in_stock">{{eventTypeLabel .EventType}}</span>
+                {{end}}
+              </td>
+              <td data-label="Performed By" class="text-sm font-mono">{{if .Actor}}{{.Actor}}{{else}}<span class="text-muted">System</span>{{end}}</td>
+              <td data-label="Assignee" class="text-sm">{{if .AssignedTo}}<a href="/users/profile?name={{.AssignedTo}}" class="badge-user hover:underline">👤 {{.AssignedTo}}</a>{{else}}<span class="text-muted">—</span>{{end}}</td>
+              <td data-label="Notes / Details" class="text-sm text-muted truncate max-w-xs">{{if .ConditionNotes}}{{.ConditionNotes}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="empty-state"><p>No asset action events recorded yet.</p></div>
+      {{end}}
+      {{end}}
+    </div>
+  </div>
+
+  <!-- Login Security Audit Log Card -->
+  <div class="card glass" id="card-login-audit-log">
+    <div class="card-header">
+      <h2 class="card-title">Login Security Audit Log</h2>
+      <p class="text-muted text-sm">Recent system login attempts and security events</p>
+    </div>
+    <div class="card-body">
+      {{with .Data.LoginAudit}}
+      {{if .}}
+      <div class="table-responsive">
+        <table class="data-table" id="login-audit-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Email</th>
+              <th>IP Address</th>
+              <th>Result</th>
+              <th>User Agent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .}}
+            <tr class="{{if .Success}}row-success{{else}}row-failure{{end}}">
+              <td data-label="Timestamp" class="text-muted text-sm font-mono">{{formatDateTime .Timestamp}}</td>
+              <td data-label="Email">{{.Email}}</td>
+              <td data-label="IP Address" class="font-mono text-sm">{{.IP}}</td>
+              <td data-label="Result">
+                {{if .Success}}
+                <span class="badge-success">✓ Success</span>
+                {{else}}
+                <span class="badge-danger">✕ Failed</span>
+                {{end}}
+              </td>
+              <td data-label="User Agent" class="text-muted text-sm truncate max-w-xs">{{.UserAgent}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <div class="empty-state"><p>No login attempts recorded yet.</p></div>
+      {{end}}
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
